@@ -4,10 +4,13 @@ import { GuestOnly, RequireAuth, RequireRole } from './auth/RouteGuards';
 import AppLayout from './layouts/AppLayout';
 import Accounts from './pages/admin/Accounts';
 import Attendances from './pages/admin/Attendances';
+import ClassSessions from './pages/admin/ClassSessions';
+import GymClasses from './pages/admin/GymClasses';
 import MemberDetail from './pages/admin/MemberDetail';
 import Members from './pages/admin/Members';
 import Payments from './pages/admin/Payments';
 import Plans from './pages/admin/Plans';
+import Reports from './pages/admin/Reports';
 import TrainerDetail from './pages/admin/TrainerDetail';
 import Trainers from './pages/admin/Trainers';
 import ForgotPassword from './pages/auth/ForgotPassword';
@@ -15,23 +18,35 @@ import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import ResetPassword from './pages/auth/ResetPassword';
 import Dashboard from './pages/Dashboard';
-import TrainerMemberSessions from './pages/trainer/TrainerMemberSessions';
+import Announcements from './pages/staff/Announcements';
+import Exercises from './pages/staff/Exercises';
+import MemberCare from './pages/staff/MemberCare';
 import TrainerMembers from './pages/trainer/TrainerMembers';
+import TrainerSchedule from './pages/trainer/TrainerSchedule';
 import Checkout from './pages/member/Checkout';
 import MyAttendance from './pages/member/MyAttendance';
+import MyClasses from './pages/member/MyClasses';
 import MyMembership from './pages/member/MyMembership';
+import MyNutrition from './pages/member/MyNutrition';
+import MyProgress from './pages/member/MyProgress';
+import MyWorkout from './pages/member/MyWorkout';
 import NotFound from './pages/NotFound';
+import Notifications from './pages/Notifications';
 import Profile from './pages/Profile';
 import UiLibrary from './pages/UiLibrary';
 
 const adminPages = [
     { path: '/admin/members', title: 'Hội viên', element: <Members /> },
     { path: '/admin/members/:id', title: 'Chi tiết hội viên', element: <MemberDetail /> },
+    { path: '/admin/members/:id/care', title: 'Kế hoạch và tiến độ', element: <MemberCare /> },
     { path: '/admin/trainers', title: 'Huấn luyện viên', element: <Trainers /> },
     { path: '/admin/trainers/:id', title: 'Chi tiết huấn luyện viên', element: <TrainerDetail /> },
     { path: '/admin/plans', title: 'Gói tập', element: <Plans /> },
     { path: '/admin/payments', title: 'Thanh toán', element: <Payments /> },
     { path: '/admin/attendances', title: 'Điểm danh', element: <Attendances /> },
+    { path: '/admin/classes', title: 'Bộ môn', element: <GymClasses /> },
+    { path: '/admin/class-sessions', title: 'Lịch lớp', element: <ClassSessions /> },
+    { path: '/admin/reports', title: 'Báo cáo', element: <Reports /> },
     { path: '/admin/accounts', title: 'Tài khoản', element: <Accounts /> },
 ];
 
@@ -69,10 +84,48 @@ export default function App() {
                             <Route path="/my/attendance" element={<MyAttendance />} />
                         </Route>
                     </Route>
+                    <Route element={<AppLayout title="Lớp học" />}>
+                        <Route element={<RequireRole roles={['member']} />}>
+                            <Route path="/my/classes" element={<MyClasses />} />
+                        </Route>
+                    </Route>
+                    <Route element={<AppLayout title="Kế hoạch tập luyện" />}>
+                        <Route element={<RequireRole roles={['member']} />}>
+                            <Route path="/my/workout" element={<MyWorkout />} />
+                        </Route>
+                    </Route>
+                    <Route element={<AppLayout title="Dinh dưỡng" />}>
+                        <Route element={<RequireRole roles={['member']} />}>
+                            <Route path="/my/nutrition" element={<MyNutrition />} />
+                        </Route>
+                    </Route>
+                    <Route element={<AppLayout title="Tiến độ" />}>
+                        <Route element={<RequireRole roles={['member']} />}>
+                            <Route path="/my/progress" element={<MyProgress />} />
+                        </Route>
+                    </Route>
                     <Route element={<AppLayout title="Hội viên của tôi" />}>
                         <Route element={<RequireRole roles={['trainer']} />}>
                             <Route path="/trainer/members" element={<TrainerMembers />} />
-                            <Route path="/trainer/members/:id" element={<TrainerMemberSessions />} />
+                            <Route path="/trainer/members/:id" element={<MemberCare />} />
+                        </Route>
+                    </Route>
+                    <Route element={<AppLayout title="Lịch dạy" />}>
+                        <Route element={<RequireRole roles={['trainer']} />}>
+                            <Route path="/trainer/schedule" element={<TrainerSchedule />} />
+                        </Route>
+                    </Route>
+                    <Route element={<AppLayout title="Thông báo" />}>
+                        <Route path="/notifications" element={<Notifications />} />
+                    </Route>
+                    <Route element={<AppLayout title="Gửi thông báo" />}>
+                        <Route element={<RequireRole roles={['admin', 'trainer']} />}>
+                            <Route path="/announcements" element={<Announcements />} />
+                        </Route>
+                    </Route>
+                    <Route element={<AppLayout title="Bài tập" />}>
+                        <Route element={<RequireRole roles={['admin', 'trainer']} />}>
+                            <Route path="/exercises" element={<Exercises />} />
                         </Route>
                     </Route>
                     {adminPages.map(({ path, title, element }) => (

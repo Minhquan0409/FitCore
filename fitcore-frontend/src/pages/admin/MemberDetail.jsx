@@ -100,6 +100,7 @@ export default function MemberDetail() {
                         title={<>{member.name} <StatusBadge status={member.status} /></>}
                         actions={(
                             <div className="text-nowrap">
+                                <Link className="btn btn-sm btn-outline-primary me-2" to={`/admin/members/${member.id}/care`}>Kế hoạch và tiến độ</Link>
                                 <Button size="sm" variant="outline-secondary" onClick={() => setEditing(true)}>Sửa</Button>
                                 <StatusButton className="ms-2" status={member.status} email={member.email} onClick={() => setToggling(member)} />
                             </div>

@@ -5,7 +5,7 @@ import Pager from '../../components/Pager';
 import { ErrorState, LoadingState } from '../../components/States';
 import usePagedList from '../../hooks/usePagedList';
 
-/** Hội viên được phân công, để ghi nhận buổi PT. */
+/** Hội viên được phân công, để lập kế hoạch, ghi tiến độ và ghi nhận buổi PT. */
 export default function TrainerMembers() {
     const list = usePagedList('/api/trainer/members', {});
 
@@ -25,8 +25,9 @@ export default function TrainerMembers() {
                                 <td className="text-nowrap">{member.name}</td>
                                 <td className="text-nowrap">{member.phone ?? '—'}</td>
                                 <td>{member.pt_remaining}</td>
-                                <td className="text-end">
-                                    <Link className="btn btn-sm btn-outline-secondary text-nowrap" to={`/trainer/members/${member.id}`} aria-label={`Buổi PT ${member.member_code}`}>Buổi PT</Link>
+                                <td className="text-end text-nowrap">
+                                    <Link className="btn btn-sm btn-outline-primary" to={`/trainer/members/${member.id}`} aria-label={`Kế hoạch và tiến độ ${member.member_code}`}>Kế hoạch và tiến độ</Link>
+                                    <Link className="btn btn-sm btn-outline-secondary ms-2" to={`/trainer/members/${member.id}?tab=pt`} aria-label={`Buổi PT ${member.member_code}`}>Buổi PT</Link>
                                 </td>
                             </tr>
                         )}

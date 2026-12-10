@@ -117,6 +117,7 @@ describe('Buổi PT', () => {
         const calls = fakeServer({
             'get /api/auth/me': [200, { data: trainer }],
             'get /api/trainer/members': pageOf([{ id: 7, member_code: 'HV000007', name: 'Hội Viên Bảy', phone: null, pt_remaining: 4 }]),
+            'get /api/staff/members/7': [200, { data: { id: 7, member_code: 'HV000007', name: 'Hội Viên Bảy', active: true, trainer_name: 'HLV Một' } }],
             'get /api/trainer/members/7/pt-sessions': sessions([record()], 4),
             'post /api/trainer/members/7/pt-sessions': [422, { errors: { member: ['Hội viên không còn buổi PT.'] } }],
         });
@@ -124,7 +125,8 @@ describe('Buổi PT', () => {
         renderAt('/trainer/members');
 
         await user.click(await screen.findByRole('link', { name: 'Buổi PT HV000007' }));
-        expect(await screen.findByText('Buổi PT của Hội Viên Bảy (HV000007)')).toBeInTheDocument();
+        expect(await screen.findByText('Hội Viên Bảy (HV000007)')).toBeInTheDocument();
+        expect(await screen.findByText('Buổi tập PT')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Hoàn buổi' })).not.toBeInTheDocument();
 
         await user.click(screen.getByRole('button', { name: 'Ghi nhận buổi tập' }));

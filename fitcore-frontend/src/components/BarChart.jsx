@@ -7,7 +7,7 @@ Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 const SERIES_COLOR = '#5c7c10';
 
 /** Biểu đồ cột một chuỗi số liệu, kèm bảng số để không phụ thuộc vào hình vẽ. */
-export default function BarChart({ title, categoryHeader, valueHeader, points }) {
+export default function BarChart({ title, categoryHeader, valueHeader, points, formatValue = String }) {
     const canvas = useRef(null);
     const key = JSON.stringify(points);
 
@@ -31,9 +31,12 @@ export default function BarChart({ title, categoryHeader, valueHeader, points })
                 interaction: { mode: 'index', intersect: false },
                 scales: {
                     x: { grid: { display: false } },
-                    y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#e6e8e3' } },
+                    y: { beginAtZero: true, ticks: { precision: 0, callback: (value) => formatValue(value) }, grid: { color: '#e6e8e3' } },
                 },
-                plugins: { legend: { display: false } },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: (item) => `${valueHeader}: ${formatValue(item.parsed.y)}` } },
+                },
             },
         });
 
@@ -50,7 +53,7 @@ export default function BarChart({ title, categoryHeader, valueHeader, points })
                 <table className="table table-sm mt-2 mb-0">
                     <thead><tr><th scope="col">{categoryHeader}</th><th scope="col" className="text-end">{valueHeader}</th></tr></thead>
                     <tbody>
-                        {points.map((point) => <tr key={point.label}><td>{point.label}</td><td className="text-end">{point.value}</td></tr>)}
+                        {points.map((point) => <tr key={point.label}><td>{point.label}</td><td className="text-end">{formatValue(point.value)}</td></tr>)}
                     </tbody>
                 </table>
             </details>

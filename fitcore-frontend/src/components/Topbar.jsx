@@ -1,3 +1,4 @@
+import NotificationBell from './NotificationBell';
 import UserMenu from './UserMenu';
 
 export default function Topbar({ title, onToggle }) {
@@ -7,7 +8,10 @@ export default function Topbar({ title, onToggle }) {
                 <i className="bi bi-list fs-5" aria-hidden="true" />
             </button>
             <h1 className="h5 mb-0 text-truncate">{title}</h1>
-            <UserMenu />
+            <div className="d-flex align-items-center gap-2 ms-auto">
+                <NotificationBell />
+                <UserMenu />
+            </div>
         </header>
     );
 }

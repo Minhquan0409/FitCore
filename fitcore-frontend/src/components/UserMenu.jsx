@@ -23,7 +23,7 @@ export default function UserMenu() {
     };
 
     return (
-        <div className="d-flex align-items-center gap-2 ms-auto">
+        <div className="d-flex align-items-center gap-2">
             {failure && <span className="text-danger small" role="alert">{failure}</span>}
             <Dropdown align="end">
                 <Dropdown.Toggle variant="outline-secondary" size="sm">

@@ -69,12 +69,20 @@ describe('Dashboard quản trị', () => {
                 plans: { total: 5, active: 4 },
                 member_growth: [{ month: '2026-11', count: 6 }, { month: '2026-12', count: 4 }],
                 trainer_load: [{ id: 3, name: 'HLV Một', trainer_code: 'PT000003', members: 7 }],
+                revenue: { this_month: '1500000.00', last_month: '900000.00', series: [{ bucket: '2026-11', amount: '900000.00' }, { bucket: '2026-12', amount: '1500000.00' }] },
+                attendance: { today: 14, inside: 3 },
+                subscriptions: { active: 21, expiring: { days: 7, count: 2 }, pending_payments: 1 },
+                classes: { sessions_today: 4 },
             } }],
         });
         renderAt('/');
 
         expect(await screen.findByText('Tổng 12, ngừng 3')).toBeInTheDocument();
-        expect(await screen.findByRole('cell', { name: '11/2026' })).toBeInTheDocument();
+        expect((await screen.findAllByRole('cell', { name: '11/2026' })).length).toBe(2);
+        expect(screen.getByText(/Tháng trước/)).toHaveTextContent('900.000');
+        expect(screen.getByText('3 hội viên đang tập')).toBeInTheDocument();
+        expect(screen.getByText('2 gói hết hạn trong 7 ngày')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Xem danh sách: Chờ thanh toán' })).toHaveAttribute('href', '/admin/payments');
         expect(screen.getByRole('link', { name: 'HLV Một' })).toHaveAttribute('href', '/admin/trainers/3');
     });
 

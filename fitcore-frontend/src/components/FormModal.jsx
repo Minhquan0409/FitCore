@@ -7,7 +7,7 @@ import SubmitButton from './SubmitButton';
  * Hộp thoại biểu mẫu: giữ giá trị, trạng thái gửi và lỗi theo trường. Chỉ mount khi đang mở;
  * nơi gọi đóng hộp thoại khi onSubmit thành công.
  */
-export default function FormModal({ title, initial, submitLabel = 'Lưu', onSubmit, onClose, children }) {
+export default function FormModal({ title, initial, submitLabel = 'Lưu', size, onSubmit, onClose, children }) {
     const [values, setValues] = useState(initial);
     const [errors, setErrors] = useState({});
     const [failure, setFailure] = useState(null);
@@ -35,14 +35,14 @@ export default function FormModal({ title, initial, submitLabel = 'Lưu', onSubm
     };
 
     return (
-        <Modal show onHide={loading ? undefined : onClose} centered>
+        <Modal show onHide={loading ? undefined : onClose} centered size={size}>
             <form onSubmit={submit} noValidate>
                 <Modal.Header closeButton closeLabel="Đóng">
                     <Modal.Title as="h2" className="h5">{title}</Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     {failure && <Alert variant="danger">{failure}</Alert>}
-                    {children({ values, change, errors })}
+                    {children({ values, change, errors, setValues })}
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="outline-secondary" onClick={onClose} disabled={loading}>Hủy bỏ</Button>

@@ -3,7 +3,7 @@ import { http, parseError } from '../api/client';
 
 /** Tải một API GET; giữ dữ liệu, lỗi và cho tải lại. Phản hồi cũ bị bỏ qua. */
 export default function useFetch(url, params) {
-    const [state, setState] = useState({ data: null, error: null });
+    const [state, setState] = useState({ data: null, error: null, fields: {} });
     const latest = useRef(0);
     const query = JSON.stringify(params ?? null);
 
@@ -15,11 +15,12 @@ export default function useFetch(url, params) {
             const { data } = await http.get(url, { params: JSON.parse(query) ?? undefined });
 
             if (request === latest.current) {
-                setState({ data, error: null });
+                setState({ data, error: null, fields: {} });
             }
         } catch (error) {
             if (request === latest.current) {
-                setState((current) => ({ ...current, error: parseError(error).message }));
+                const { message, fields } = parseError(error);
+                setState((current) => ({ ...current, error: message, fields }));
             }
         }
     }, [url, query]);
@@ -28,7 +29,7 @@ export default function useFetch(url, params) {
         reload();
     }, [reload]);
 
-    const setData = useCallback((data) => setState({ data, error: null }), []);
+    const setData = useCallback((data) => setState({ data, error: null, fields: {} }), []);
 
     return { ...state, reload, setData };
 }
