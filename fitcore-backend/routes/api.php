@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
+use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\MetaController;
 use App\Http\Controllers\Api\MyAttendanceController;
 use App\Http\Controllers\Api\MyClassBookingController;
@@ -43,6 +44,8 @@ use App\Http\Controllers\Api\TrainerMemberOptionsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/meta', MetaController::class)->name('api.meta');
+// Trang chủ công khai cho khách; chỉ gồm thông tin giới thiệu phòng tập.
+Route::get('/home', HomeController::class)->middleware('throttle:60,1,home')->name('api.home');
 
 Route::prefix('auth')->name('api.auth.')->group(function () {
     // Giới hạn theo IP ở đây; giới hạn theo email + IP nằm trong AuthService.

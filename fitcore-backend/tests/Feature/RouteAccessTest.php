@@ -31,7 +31,7 @@ class RouteAccessTest extends TestCase
 
     /** Route không cần đăng nhập. */
     private const PUBLIC = [
-        'api.meta', 'api.auth.login', 'api.auth.register', 'api.auth.forgot', 'api.auth.reset',
+        'api.meta', 'api.home', 'api.auth.login', 'api.auth.register', 'api.auth.forgot', 'api.auth.reset',
     ];
 
     /** @return Collection<int, Route> */
