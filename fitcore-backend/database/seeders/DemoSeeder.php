@@ -4,7 +4,9 @@ namespace Database\Seeders;
 
 use App\Enums\AccountStatus;
 use App\Enums\Role;
+use App\Models\ClassSession;
 use App\Models\Exercise;
+use App\Models\GymClass;
 use App\Models\Member;
 use App\Models\Trainer;
 use App\Models\TrainerAssignment;
@@ -50,6 +52,22 @@ class DemoSeeder extends Seeder
         }
 
         $this->call(PlanCatalogSeeder::class);
+        $this->seedClassSessions($trainer);
+    }
+
+    /** Mỗi bộ môn một buổi mỗi ngày trong 7 ngày tới, lệch giờ nhau để huấn luyện viên không trùng lịch. */
+    private function seedClassSessions(Trainer $trainer): void
+    {
+        foreach (GymClass::query()->orderBy('id')->get() as $index => $class) {
+            for ($day = 1; $day <= 7; $day++) {
+                $startsAt = today()->addDays($day)->setTime(17 + $index, 0);
+
+                ClassSession::firstOrCreate(
+                    ['gym_class_id' => $class->id, 'starts_at' => $startsAt],
+                    ['trainer_id' => $trainer->id, 'ends_at' => $startsAt->copy()->addHour(), 'room' => 'Phòng '.($index + 1), 'capacity' => 15],
+                );
+            }
+        }
     }
 
     private function account(string $email, string $name, Role $role): User

@@ -173,6 +173,70 @@ class SuspensionRefundTest extends TestCase
         $this->assertSame(SubscriptionStatus::Cancelled, $current->refresh()->status);
     }
 
+    private function cancel(Subscription $subscription): void
+    {
+        $this->postJson(route('api.admin.subscriptions.cancel', $subscription), ['reason' => 'Đổi gói'])->assertOk();
+    }
+
+    public function test_cancelling_the_running_package_pulls_the_queued_one_forward(): void
+    {
+        $current = $this->buy();
+        $queued = $this->buy();
+        $this->travelTo('2026-12-18 10:00:00');
+
+        $this->cancel($current);
+
+        // Gói đang chạy trả lại từ hôm nay (18/12 đến 06/01 = 20 ngày): gói nối tiếp bắt đầu ngay hôm nay.
+        $this->assertPeriod($queued, '2026-12-18', '2027-01-16');
+        $this->assertSame(SubscriptionStatus::Active, $queued->refresh()->status);
+    }
+
+    public function test_a_package_bought_after_cancelling_starts_right_away(): void
+    {
+        $old = $this->buy();
+        $this->travelTo('2026-12-12 10:00:00');
+        $this->cancel($old);
+
+        $new = $this->buy();
+
+        $this->assertPeriod($new, '2026-12-12', '2027-01-10');
+    }
+
+    public function test_a_package_bought_after_cancelling_the_whole_queue_still_starts_right_away(): void
+    {
+        [$first, $second, $third] = [$this->buy(), $this->buy(), $this->buy()];
+        $this->cancel($first);
+        $this->cancel($second);
+        $this->cancel($third);
+
+        $new = $this->buy();
+
+        $this->assertPeriod($new, '2026-12-08', '2027-01-06');
+    }
+
+    public function test_cancelling_a_queued_package_closes_only_its_own_gap(): void
+    {
+        $current = $this->buy();
+        $middle = $this->buy();
+        $last = $this->buy();
+
+        $this->cancel($middle);
+
+        $this->assertPeriod($current, '2026-12-08', '2027-01-06');
+        $this->assertPeriod($last, '2027-01-07', '2027-02-05');
+        $this->assertPeriod($middle, '2027-01-07', '2027-02-05');
+    }
+
+    public function test_cancelling_the_last_package_leaves_the_others_untouched(): void
+    {
+        $current = $this->buy();
+        $queued = $this->buy();
+
+        $this->cancel($queued);
+
+        $this->assertPeriod($current, '2026-12-08', '2027-01-06');
+    }
+
     public function test_refunding_cancels_the_package_and_records_who_and_why(): void
     {
         $subscription = $this->buy();

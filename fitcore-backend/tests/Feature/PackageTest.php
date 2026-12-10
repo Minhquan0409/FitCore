@@ -297,8 +297,8 @@ class PackageTest extends TestCase
     public function test_a_pt_only_package_allows_entry_while_sessions_remain(): void
     {
         $this->buy('PT05');
-        $this->checkIn()->assertCreated();
-        $this->postJson(route('api.admin.attendances.check-out', 1))->assertOk();
+        $attendanceId = $this->checkIn()->assertCreated()->json('data.id');
+        $this->postJson(route('api.admin.attendances.check-out', $attendanceId))->assertOk();
 
         foreach (range(1, 5) as $i) {
             $this->record()->assertCreated();

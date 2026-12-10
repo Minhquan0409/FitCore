@@ -27,6 +27,8 @@ class SubscriptionService
     /** Thử lại khi database hủy giao dịch do khóa chéo. */
     public const ATTEMPTS = 3;
 
+    public function __construct(private ClassBookingService $classBookings) {}
+
     /**
      * Gói mới chờ thanh toán; ngày hiệu lực chỉ được tính khi xác nhận thanh toán.
      *
@@ -99,7 +101,7 @@ class SubscriptionService
 
     /**
      * Giao dịch đã thu tiền được giữ nguyên (hoàn tiền chưa hỗ trợ); giao dịch đang chờ bị hủy theo.
-     * Ngày của các gói nối tiếp không đổi.
+     * Gói đang hiệu lực bị hủy thì các gói cùng nhóm xếp phía sau được kéo lên lấp khoảng trống (xem closeGapAfter).
      *
      * @throws ValidationException
      */
@@ -124,7 +126,14 @@ class SubscriptionService
     /** Phải gọi bên trong transaction đã khóa tài khoản hội viên và dòng gói đăng ký. */
     public function cancelLocked(Subscription $subscription, string $reason, User $actor): void
     {
+        $wasActive = $subscription->status === SubscriptionStatus::Active;
         $subscription->forceFill(['status' => SubscriptionStatus::Cancelled])->save();
+
+        if ($wasActive) {
+            $this->closeGapAfter($subscription);
+        }
+
+        $this->classBookings->releaseUncovered($subscription->member, $actor);
 
         foreach ($subscription->payments()->where('status', PaymentStatus::Pending)->get() as $payment) {
             $payment->forceFill(['status' => PaymentStatus::Cancelled])->save();
@@ -132,6 +141,33 @@ class SubscriptionService
         }
 
         $this->logEvent($subscription, SubscriptionAction::Cancelled, $subscription->start_date, $subscription->end_date, $actor, $reason);
+    }
+
+    /**
+     * Gói bị hủy trả lại khoảng thời gian chưa dùng: các gói cùng nhóm xếp phía sau được kéo lên
+     * đúng bằng số ngày đó, để không còn khoảng trống và gói mua sau bắt đầu ngay khi thanh toán.
+     * Gói đang chạy trả lại từ hôm nay; gói chưa bắt đầu trả lại toàn bộ. Gói PT chạy song song nên không có chuỗi.
+     * Phải gọi bên trong transaction đã khóa tài khoản hội viên.
+     */
+    private function closeGapAfter(Subscription $cancelled): void
+    {
+        if ($cancelled->category === PlanCategory::Pt) {
+            return;
+        }
+
+        $freedFrom = $cancelled->start_date->gt(today()) ? $cancelled->start_date : today();
+        $days = (int) $freedFrom->diffInDays($cancelled->end_date) + 1;
+
+        $this->sameCategory(Subscription::query(), $cancelled->category, $cancelled->gym_class_id)
+            ->where('member_id', $cancelled->member_id)
+            ->where('status', SubscriptionStatus::Active)
+            ->whereDate('start_date', '>', $cancelled->end_date->toDateString())
+            ->lockForUpdate()
+            ->get()
+            ->each(fn (Subscription $next) => $next->forceFill([
+                'start_date' => $next->start_date->copy()->subDays($days),
+                'end_date' => $next->end_date->copy()->subDays($days),
+            ])->save());
     }
 
     /**
@@ -162,6 +198,8 @@ class SubscriptionService
                 $item->forceFill(['status' => SubscriptionStatus::Suspended])->save();
                 $this->logEvent($item, SubscriptionAction::Suspended, today(), $item->end_date, $actor, $reason);
             }
+
+            $this->classBookings->releaseUncovered($member, $actor);
 
             return $subscription->refresh();
         }, self::ATTEMPTS);

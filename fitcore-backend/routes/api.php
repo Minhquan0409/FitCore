@@ -1,23 +1,45 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\AttendanceController;
+use App\Http\Controllers\Api\Admin\ClassBookingController;
+use App\Http\Controllers\Api\Admin\ClassSessionController;
 use App\Http\Controllers\Api\Admin\DashboardController;
+use App\Http\Controllers\Api\Admin\GymClassController;
 use App\Http\Controllers\Api\Admin\MemberController;
 use App\Http\Controllers\Api\Admin\MembershipPlanController;
 use App\Http\Controllers\Api\Admin\PaymentController;
+use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\SubscriptionController;
 use App\Http\Controllers\Api\Admin\TrainerController;
 use App\Http\Controllers\Api\Admin\UserController;
+use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\MetaController;
 use App\Http\Controllers\Api\MyAttendanceController;
+use App\Http\Controllers\Api\MyClassBookingController;
+use App\Http\Controllers\Api\MyClassSessionController;
+use App\Http\Controllers\Api\MyDashboardController;
 use App\Http\Controllers\Api\MyMembershipController;
+use App\Http\Controllers\Api\MyNutritionPlanController;
+use App\Http\Controllers\Api\MyProgressController;
 use App\Http\Controllers\Api\MyPtSessionController;
 use App\Http\Controllers\Api\MyPurchaseController;
+use App\Http\Controllers\Api\MyWorkoutItemController;
+use App\Http\Controllers\Api\MyWorkoutPlanController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\PtSessionController;
+use App\Http\Controllers\Api\Staff\ClassSessionBookingController;
+use App\Http\Controllers\Api\Staff\ExerciseController;
+use App\Http\Controllers\Api\Staff\MemberController as StaffMemberController;
+use App\Http\Controllers\Api\Staff\NutritionPlanController;
+use App\Http\Controllers\Api\Staff\ProgressController;
+use App\Http\Controllers\Api\Staff\WorkoutPlanController;
+use App\Http\Controllers\Api\TrainerClassSessionController;
+use App\Http\Controllers\Api\TrainerDashboardController;
 use App\Http\Controllers\Api\TrainerMemberController;
+use App\Http\Controllers\Api\TrainerMemberOptionsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/meta', MetaController::class)->name('api.meta');
@@ -41,12 +63,36 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
         ->middleware('throttle:6,1,password')
         ->name('profile.password');
 
+    // Thông báo của chính người đăng nhập, mọi vai trò.
+    Route::prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::get('/unread-count', [NotificationController::class, 'unreadCount'])->name('unread-count');
+        Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
+        Route::post('/{notification}/read', [NotificationController::class, 'read'])->name('read');
+    });
+
+    Route::post('/announcements', AnnouncementController::class)
+        ->middleware(['role:admin,trainer', 'throttle:10,1,announcement'])
+        ->name('announcements.store');
+
     Route::prefix('my')->name('my.')->middleware('role:member')->group(function () {
+        Route::get('/dashboard', MyDashboardController::class)->name('dashboard');
+        Route::get('/class-sessions', [MyClassSessionController::class, 'index'])->name('class-sessions.index');
+        Route::get('/class-bookings', [MyClassBookingController::class, 'index'])->name('class-bookings.index');
+        Route::middleware('throttle:30,1,booking')->group(function () {
+            Route::post('/class-sessions/{session}/bookings', [MyClassSessionController::class, 'book'])->name('class-sessions.book');
+            Route::post('/class-bookings/{booking}/cancel', [MyClassBookingController::class, 'cancel'])->name('class-bookings.cancel');
+        });
         Route::get('/subscriptions', [MyMembershipController::class, 'subscriptions'])->name('subscriptions');
         Route::get('/payments', [MyMembershipController::class, 'payments'])->name('payments');
         Route::get('/plans', [MyPurchaseController::class, 'plans'])->name('plans');
         Route::get('/attendances', MyAttendanceController::class)->name('attendances');
         Route::get('/pt-sessions', MyPtSessionController::class)->name('pt-sessions');
+        Route::get('/workout-plans', MyWorkoutPlanController::class)->name('workout-plans');
+        Route::patch('/workout-items/{item}/completion', MyWorkoutItemController::class)->name('workout-items.completion');
+        Route::get('/nutrition-plans', MyNutritionPlanController::class)->name('nutrition-plans');
+        Route::get('/progress', [MyProgressController::class, 'index'])->name('progress.index');
+        Route::post('/progress', [MyProgressController::class, 'store'])->middleware('throttle:60,1,progress')->name('progress.store');
 
         Route::middleware('throttle:30,1,purchase')->group(function () {
             Route::post('/subscriptions', [MyPurchaseController::class, 'store'])->name('subscriptions.store');
@@ -56,8 +102,38 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
         });
     });
 
+    // Admin và huấn luyện viên dùng chung; Policy giới hạn huấn luyện viên ở hội viên được phân công.
+    Route::prefix('staff')->name('staff.')->middleware('role:admin,trainer')->group(function () {
+        Route::get('/exercises', [ExerciseController::class, 'index'])->name('exercises.index');
+        Route::get('/exercises/options', [ExerciseController::class, 'options'])->name('exercises.options');
+        Route::post('/exercises', [ExerciseController::class, 'store'])->name('exercises.store');
+        Route::put('/exercises/{exercise}', [ExerciseController::class, 'update'])->name('exercises.update');
+
+        Route::get('/class-sessions/{session}/bookings', [ClassSessionBookingController::class, 'index'])->name('class-sessions.bookings');
+
+        Route::get('/members/{member}', [StaffMemberController::class, 'show'])->name('members.show');
+
+        Route::get('/members/{member}/workout-plans', [WorkoutPlanController::class, 'index'])->name('members.workout-plans.index');
+        Route::post('/members/{member}/workout-plans', [WorkoutPlanController::class, 'store'])->name('members.workout-plans.store');
+        Route::put('/workout-plans/{workoutPlan}', [WorkoutPlanController::class, 'update'])->name('workout-plans.update');
+        Route::patch('/workout-plans/{workoutPlan}/status', [WorkoutPlanController::class, 'updateStatus'])->name('workout-plans.status');
+
+        Route::get('/members/{member}/nutrition-plans', [NutritionPlanController::class, 'index'])->name('members.nutrition-plans.index');
+        Route::post('/members/{member}/nutrition-plans', [NutritionPlanController::class, 'store'])->name('members.nutrition-plans.store');
+        Route::put('/nutrition-plans/{nutritionPlan}', [NutritionPlanController::class, 'update'])->name('nutrition-plans.update');
+        Route::patch('/nutrition-plans/{nutritionPlan}/status', [NutritionPlanController::class, 'updateStatus'])->name('nutrition-plans.status');
+
+        Route::get('/members/{member}/progress', [ProgressController::class, 'index'])->name('members.progress.index');
+        Route::post('/members/{member}/progress', [ProgressController::class, 'store'])->name('members.progress.store');
+        Route::put('/progress/{progressRecord}', [ProgressController::class, 'update'])->name('progress.update');
+        Route::delete('/progress/{progressRecord}', [ProgressController::class, 'destroy'])->name('progress.destroy');
+    });
+
     Route::prefix('trainer')->name('trainer.')->middleware('role:trainer')->group(function () {
+        Route::get('/dashboard', TrainerDashboardController::class)->name('dashboard');
         Route::get('/members', TrainerMemberController::class)->name('members.index');
+        Route::get('/members/options', TrainerMemberOptionsController::class)->name('members.options');
+        Route::get('/class-sessions', TrainerClassSessionController::class)->name('class-sessions.index');
         Route::get('/members/{member}/pt-sessions', [PtSessionController::class, 'index'])->name('members.pt-sessions.index');
         Route::post('/members/{member}/pt-sessions', [PtSessionController::class, 'store'])->name('members.pt-sessions.store');
     });
@@ -69,6 +145,14 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
         Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])->name('users.status');
 
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+        Route::prefix('reports')->name('reports.')->group(function () {
+            Route::get('/revenue', [ReportController::class, 'revenue'])->name('revenue');
+            Route::get('/members', [ReportController::class, 'members'])->name('members');
+            Route::get('/attendance', [ReportController::class, 'attendance'])->name('attendance');
+            Route::get('/trainers', [ReportController::class, 'trainers'])->name('trainers');
+            Route::get('/classes', [ReportController::class, 'classes'])->name('classes');
+        });
 
         // Ngừng hoạt động hội viên, huấn luyện viên dùng chung route trạng thái tài khoản ở trên.
         Route::get('/members', [MemberController::class, 'index'])->name('members.index');
@@ -106,6 +190,15 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
         Route::post('/pt-sessions/{record}/void', [PtSessionController::class, 'void'])->name('pt-sessions.void');
 
         Route::get('/gym-classes/options', [MembershipPlanController::class, 'classOptions'])->name('gym-classes.options');
+        Route::get('/gym-classes', [GymClassController::class, 'index'])->name('gym-classes.index');
+        Route::post('/gym-classes', [GymClassController::class, 'store'])->name('gym-classes.store');
+        Route::put('/gym-classes/{gymClass}', [GymClassController::class, 'update'])->name('gym-classes.update');
+
+        Route::get('/class-sessions', [ClassSessionController::class, 'index'])->name('class-sessions.index');
+        Route::post('/class-sessions', [ClassSessionController::class, 'store'])->name('class-sessions.store');
+        Route::put('/class-sessions/{session}', [ClassSessionController::class, 'update'])->name('class-sessions.update');
+        Route::post('/class-sessions/{session}/cancel', [ClassSessionController::class, 'cancel'])->name('class-sessions.cancel');
+        Route::post('/class-bookings/{booking}/cancel', [ClassBookingController::class, 'cancel'])->name('class-bookings.cancel');
         Route::get('/membership-plans', [MembershipPlanController::class, 'index'])->name('plans.index');
         Route::get('/membership-plans/options', [MembershipPlanController::class, 'options'])->name('plans.options');
         Route::post('/membership-plans', [MembershipPlanController::class, 'store'])->name('plans.store');

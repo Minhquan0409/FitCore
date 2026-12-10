@@ -3,10 +3,21 @@
 namespace App\Services;
 
 use App\Enums\AccountStatus;
+use App\Enums\AttendanceState;
 use App\Enums\CatalogStatus;
+use App\Enums\ClassSessionStatus;
+use App\Enums\PaymentStatus;
+use App\Models\Attendance;
+use App\Models\ClassSession;
 use App\Models\Member;
 use App\Models\MembershipPlan;
+use App\Models\Payment;
+use App\Models\Subscription;
 use App\Models\Trainer;
+use App\Services\Reports\DateRange;
+use App\Services\Reports\MemberReport;
+use App\Services\Reports\RevenueReport;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -17,6 +28,8 @@ class AdminDashboardService
     private const GROWTH_MONTHS = 6;
 
     private const TOP_TRAINERS = 5;
+
+    public function __construct(private RevenueReport $revenue, private MemberReport $members) {}
 
     public function summary(): array
     {
@@ -41,8 +54,36 @@ class AdminDashboardService
                 'total' => MembershipPlan::count(),
                 'active' => MembershipPlan::where('status', CatalogStatus::Active)->count(),
             ],
+            'revenue' => $this->revenue(),
+            'attendance' => [
+                'today' => Attendance::where('checked_in_at', '>=', today())->count(),
+                'inside' => Attendance::query()->inState(AttendanceState::Inside)->count(),
+            ],
+            'subscriptions' => [
+                'active' => Subscription::query()->activeOn()->count(),
+                'expiring' => $this->members->expiringSummary(),
+                'pending_payments' => Payment::where('status', PaymentStatus::Pending)->count(),
+            ],
+            'classes' => [
+                'sessions_today' => ClassSession::query()->where('status', ClassSessionStatus::Scheduled)
+                    ->whereBetween('starts_at', [today(), today()->endOfDay()])->count(),
+            ],
             'member_growth' => $this->memberGrowth(),
             'trainer_load' => $this->trainerLoad($activeUser),
+        ];
+    }
+
+    /** Doanh thu (chỉ giao dịch đã thu) tháng này, tháng trước và 6 tháng gần nhất. */
+    private function revenue(): array
+    {
+        $today = CarbonImmutable::today();
+        $thisMonth = $today->startOfMonth();
+        $lastMonth = $thisMonth->subMonth();
+
+        return [
+            'this_month' => $this->revenue->total(new DateRange($thisMonth, $today)),
+            'last_month' => $this->revenue->total(new DateRange($lastMonth, $lastMonth->endOfMonth())),
+            'series' => $this->revenue->series(new DateRange($thisMonth->subMonths(self::GROWTH_MONTHS - 1), $today), DateRange::GROUP_MONTH),
         ];
     }
 

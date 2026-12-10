@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Listeners;
+
+use App\Events\ClassBooked;
+use App\Events\ClassBookingCancelled;
+use App\Events\ClassSessionCancelled;
+use App\Events\MembershipActivated;
+use App\Events\MembershipExpired;
+use App\Events\PaymentCompleted;
+use App\Models\ClassSession;
+use App\Models\Member;
+use App\Models\User;
+use App\Notifications\InAppNotification;
+
+/**
+ * Thông báo nội bộ cho hội viên khi có sự kiện nghiệp vụ. Chạy đồng bộ sau khi transaction commit;
+ * thông báo chỉ là phản ứng phụ nên không nằm trong quy trình nghiệp vụ chính.
+ * Laravel tự nhận các method handle* theo kiểu của tham số.
+ */
+class SendMemberNotices
+{
+    public function handlePaymentCompleted(PaymentCompleted $event): void
+    {
+        $payment = $event->payment;
+        $amount = number_format((float) $payment->amount, 0, ',', '.');
+
+        $this->send($payment->member, 'payment.completed', 'Thanh toán thành công',
+            "Giao dịch {$payment->code} số tiền {$amount} đ đã được ghi nhận.", '/my/membership');
+    }
+
+    public function handleMembershipActivated(MembershipActivated $event): void
+    {
+        $subscription = $event->subscription;
+
+        $this->send($subscription->member, 'membership.activated', 'Gói tập đã được kích hoạt',
+            sprintf('%s có hiệu lực từ %s đến %s.', $subscription->plan_name, $subscription->start_date->format('d/m/Y'), $subscription->end_date->format('d/m/Y')),
+            '/my/membership');
+    }
+
+    public function handleMembershipExpired(MembershipExpired $event): void
+    {
+        $subscription = $event->subscription;
+
+        $this->send($subscription->member, 'membership.expired', 'Gói tập đã hết hạn',
+            sprintf('%s đã hết hạn vào ngày %s. Hãy gia hạn để tiếp tục tập luyện.', $subscription->plan_name, $subscription->end_date->format('d/m/Y')),
+            '/my/membership');
+    }
+
+    public function handleClassBooked(ClassBooked $event): void
+    {
+        $booking = $event->booking;
+
+        $this->send($booking->member, 'class.booked', 'Đặt chỗ thành công',
+            'Bạn đã đặt chỗ '.$this->describe($booking->session).'.', '/my/classes');
+    }
+
+    public function handleClassBookingCancelled(ClassBookingCancelled $event): void
+    {
+        // Hội viên tự hủy thì đã biết, không cần báo lại.
+        if ($event->cause === ClassBookingCancelled::BY_MEMBER) {
+            return;
+        }
+
+        $booking = $event->booking;
+        $why = $event->cause === ClassBookingCancelled::BY_SUBSCRIPTION
+            ? 'vì gói bộ môn không còn hiệu lực'
+            : 'bởi quản trị viên';
+
+        $this->send($booking->member, 'class.booking_cancelled', 'Chỗ đã đặt bị hủy',
+            'Chỗ '.$this->describe($booking->session)." đã bị hủy {$why}.", '/my/classes');
+    }
+
+    public function handleClassSessionCancelled(ClassSessionCancelled $event): void
+    {
+        $description = $this->describe($event->session);
+
+        Member::query()->with('user')->whereKey($event->memberIds)->get()->each(
+            fn (Member $member) => $this->send($member, 'class.session_cancelled', 'Buổi học bị hủy',
+                "Buổi {$description} đã bị hủy. Lý do: {$event->reason}", '/my/classes'),
+        );
+    }
+
+    private function describe(ClassSession $session): string
+    {
+        $session->loadMissing('gymClass');
+
+        return sprintf('%s lúc %s ngày %s', $session->gymClass->name, $session->starts_at->format('H:i'), $session->starts_at->format('d/m/Y'));
+    }
+
+    private function send(Member $member, string $kind, string $title, string $body, string $link): void
+    {
+        /** @var User $user */
+        $user = $member->user;
+        $user->notify(new InAppNotification($kind, $title, $body, $link));
+    }
+}

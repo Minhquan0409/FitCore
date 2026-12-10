@@ -6,6 +6,8 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\SubscriptionStatus;
 use App\Models\Attendance;
+use App\Models\ClassSession;
+use App\Models\GymClass;
 use App\Models\Member;
 use App\Models\MembershipPlan;
 use App\Models\Payment;
@@ -163,5 +165,21 @@ class ConcurrencyTest extends TestCase
 
         $this->assertSame(['ok', 'rejected'], $results);
         $this->assertDatabaseCount('subscriptions', 1);
+    }
+
+    public function test_two_members_racing_for_the_last_seat_book_once(): void
+    {
+        $class = GymClass::factory()->create();
+        ClassSession::factory()->create(['gym_class_id' => $class->id, 'capacity' => 1, 'starts_at' => now()->addDays(2), 'ends_at' => now()->addDays(2)->addHour()]);
+        [$first, $second] = Member::factory()->count(2)->create();
+
+        foreach ([$first, $second] as $member) {
+            Subscription::factory()->active()->create(['member_id' => $member->id, 'gym_class_id' => $class->id, 'category' => 'class']);
+        }
+
+        $results = $this->race([$first->user_id, $second->user_id], [['book-class', $first->id], ['book-class', $second->id]]);
+
+        $this->assertSame(['ok', 'rejected'], $results);
+        $this->assertSame(1, ClassSession::firstOrFail()->bookings()->where('status', 'booked')->count());
     }
 }
