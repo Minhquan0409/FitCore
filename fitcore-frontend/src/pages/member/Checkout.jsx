@@ -189,7 +189,7 @@ function CheckoutForm({ order, plan, methods, reload }) {
                                     ))}
                                 </fieldset>
 
-                                <div className="border rounded-3 p-3 bg-light">
+                                <div className="border rounded-3 p-3 bg-body-tertiary">
                                     <p className="fw-semibold mb-1">{transfer ? 'Chuyển khoản ngân hàng' : `Thanh toán qua cổng ${selected.label}`}</p>
                                     <p className="small text-secondary mb-0">{METHOD_DETAILS[method]?.note}</p>
                                     {transfer && order && (
@@ -223,7 +223,7 @@ function CheckoutForm({ order, plan, methods, reload }) {
                             </div>
 
                             {!waiting && selected && (
-                                <SubmitButton variant="dark" size="lg" className="w-100 mb-2" loading={loading}>{submitLabel()}</SubmitButton>
+                                <SubmitButton variant="primary" size="lg" className="w-100 mb-2 fc-btn" loading={loading}>{submitLabel()}</SubmitButton>
                             )}
                             {!order && (
                                 <Button variant="outline-secondary" className="w-100 mb-2" disabled={loading} onClick={payLater}>Đặt gói (thanh toán sau)</Button>

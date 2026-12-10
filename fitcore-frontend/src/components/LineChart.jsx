@@ -3,9 +3,6 @@ import { CategoryScale, Chart, LinearScale, LineController, LineElement, PointEl
 
 Chart.register(LineController, LineElement, PointElement, CategoryScale, LinearScale, Tooltip);
 
-// Cùng sắc đậm của màu nhấn với BarChart.
-const SERIES_COLOR = '#5c7c10';
-
 /** Biểu đồ đường một chuỗi số liệu theo thời gian, kèm bảng số để không phụ thuộc vào hình vẽ. */
 export default function LineChart({ title, categoryHeader, valueHeader, points }) {
     const canvas = useRef(null);
@@ -13,6 +10,8 @@ export default function LineChart({ title, categoryHeader, valueHeader, points }
 
     useEffect(() => {
         const data = JSON.parse(key);
+        const theme = getComputedStyle(canvas.current);
+        const color = (name) => theme.getPropertyValue(name).trim() || undefined;
         const chart = new Chart(canvas.current, {
             type: 'line',
             data: {
@@ -20,8 +19,8 @@ export default function LineChart({ title, categoryHeader, valueHeader, points }
                 datasets: [{
                     label: valueHeader,
                     data: data.map((point) => point.value),
-                    borderColor: SERIES_COLOR,
-                    backgroundColor: SERIES_COLOR,
+                    borderColor: color('--fc-chart-series'),
+                    backgroundColor: color('--fc-chart-series'),
                     pointRadius: 4,
                     tension: 0.2,
                 }],
@@ -31,8 +30,8 @@ export default function LineChart({ title, categoryHeader, valueHeader, points }
                 maintainAspectRatio: false,
                 interaction: { mode: 'index', intersect: false },
                 scales: {
-                    x: { grid: { display: false } },
-                    y: { grid: { color: '#e6e8e3' } },
+                    x: { grid: { display: false }, ticks: { color: color('--fc-chart-text') } },
+                    y: { grid: { color: color('--fc-chart-grid') }, ticks: { color: color('--fc-chart-text') } },
                 },
                 plugins: { legend: { display: false } },
             },

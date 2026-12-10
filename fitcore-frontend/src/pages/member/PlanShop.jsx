@@ -19,9 +19,9 @@ export default function PlanShop({ plans, renewing, blockedReason }) {
                     <Row className="g-3">
                         {items.map((plan) => (
                             <Col md={6} xl={3} key={plan.id}>
-                                <div className="border rounded-3 p-3 h-100 d-flex flex-column">
+                                <div className="fc-plan h-100">
                                     <h4 className="h6">{plan.name}</h4>
-                                    <p className="fs-5 fw-semibold mb-1">{formatMoney(plan.price)}</p>
+                                    <p className="fc-price mb-1">{formatMoney(plan.price)}</p>
                                     <p className="text-secondary mb-2">{formatPlanContents(plan)}</p>
                                     {plan.benefits && <p className="small fc-pre-line">{plan.benefits}</p>}
                                     {blockedReason ? (

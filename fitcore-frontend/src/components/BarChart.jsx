@@ -3,9 +3,6 @@ import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip }
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 
-// Sắc đậm của màu nhấn: màu nhấn gốc quá nhạt để đọc trên nền trắng.
-const SERIES_COLOR = '#5c7c10';
-
 /** Biểu đồ cột một chuỗi số liệu, kèm bảng số để không phụ thuộc vào hình vẽ. */
 export default function BarChart({ title, categoryHeader, valueHeader, points, formatValue = String }) {
     const canvas = useRef(null);
@@ -13,6 +10,8 @@ export default function BarChart({ title, categoryHeader, valueHeader, points, f
 
     useEffect(() => {
         const data = JSON.parse(key);
+        const theme = getComputedStyle(canvas.current);
+        const color = (name) => theme.getPropertyValue(name).trim() || undefined;
         const chart = new Chart(canvas.current, {
             type: 'bar',
             data: {
@@ -20,7 +19,7 @@ export default function BarChart({ title, categoryHeader, valueHeader, points, f
                 datasets: [{
                     label: valueHeader,
                     data: data.map((point) => point.value),
-                    backgroundColor: SERIES_COLOR,
+                    backgroundColor: color('--fc-chart-series'),
                     borderRadius: 4,
                     maxBarThickness: 32,
                 }],
@@ -30,8 +29,8 @@ export default function BarChart({ title, categoryHeader, valueHeader, points, f
                 maintainAspectRatio: false,
                 interaction: { mode: 'index', intersect: false },
                 scales: {
-                    x: { grid: { display: false } },
-                    y: { beginAtZero: true, ticks: { precision: 0, callback: (value) => formatValue(value) }, grid: { color: '#e6e8e3' } },
+                    x: { grid: { display: false }, ticks: { color: color('--fc-chart-text') } },
+                    y: { beginAtZero: true, ticks: { precision: 0, callback: (value) => formatValue(value), color: color('--fc-chart-text') }, grid: { color: color('--fc-chart-grid') } },
                 },
                 plugins: {
                     legend: { display: false },

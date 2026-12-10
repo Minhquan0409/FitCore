@@ -176,3 +176,180 @@
 @media (min-width: 992px) {
     .fc-checkout-summary { position: sticky; top: 5rem; }
 }
+
+/* ---- Biểu đồ: màu đọc từ biến để đổi theo giao diện sáng hoặc tối ---- */
+:root {
+    --fc-chart-series: #5c7c10;
+    --fc-chart-grid: #e6e8e3;
+    --fc-chart-text: #5f6368;
+}
+
+/*
+ * ---- Giao diện tối: Trang chủ và khu vực hội viên ----
+ * Bố cục theo mẫu Fitroom (nền tối, chữ in hoa lớn, nút đổ bóng lệch), giữ màu thương hiệu FitCore.
+ * Admin và huấn luyện viên không dùng khối này.
+ */
+[data-bs-theme='dark'] {
+    --fc-surface: #212428;
+    --fc-surface-2: #2a2e33;
+    --fc-border: #34383e;
+    --fc-chart-series: #c7f464;
+    --fc-chart-grid: #34383e;
+    --fc-chart-text: #adb5bd;
+
+    --bs-body-bg: var(--fc-dark);
+    --bs-body-bg-rgb: 23, 25, 28;
+    --bs-body-color: #eceee9;
+    --bs-body-color-rgb: 236, 238, 233;
+    --bs-secondary-color: #a9aeb5;
+    --bs-tertiary-bg: var(--fc-surface-2);
+    --bs-border-color: var(--fc-border);
+    --bs-link-color: var(--fc-accent);
+    --bs-link-color-rgb: 199, 244, 100;
+    --bs-link-hover-color-rgb: 220, 250, 150;
+    --bs-heading-color: #fff;
+}
+
+[data-bs-theme='dark'] body { background: var(--fc-dark); }
+
+/* Bootstrap để .text-secondary xám đậm cả ở nền tối; đổi sang xám sáng cho đủ tương phản. */
+[data-bs-theme='dark'] .text-secondary { color: var(--bs-secondary-color) !important; }
+[data-bs-theme='dark'] .btn-outline-secondary { --bs-btn-color: #eceee9; --bs-btn-border-color: #6b7178; --bs-btn-disabled-color: #8b9096; }
+
+[data-bs-theme='dark'] .card {
+    --bs-card-bg: var(--fc-surface);
+    --bs-card-cap-bg: var(--fc-surface);
+    --bs-card-border-color: var(--fc-border);
+    --bs-card-border-radius: .25rem;
+}
+
+[data-bs-theme='dark'] .card-header h2 { text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+[data-bs-theme='dark'] .form-control,
+[data-bs-theme='dark'] .form-select { background-color: var(--fc-surface-2); }
+[data-bs-theme='dark'] .form-control:focus,
+[data-bs-theme='dark'] .form-select:focus { border-color: var(--fc-accent); box-shadow: 0 0 0 .2rem rgba(199, 244, 100, .25); }
+[data-bs-theme='dark'] .table { --bs-table-bg: transparent; }
+[data-bs-theme='dark'] .modal-content { --bs-modal-bg: var(--fc-surface); }
+[data-bs-theme='dark'] .dropdown-menu { --bs-dropdown-bg: var(--fc-surface); --bs-dropdown-link-active-bg: var(--fc-accent); --bs-dropdown-link-active-color: var(--fc-dark); }
+[data-bs-theme='dark'] .nav-pills { --bs-nav-pills-link-active-bg: var(--fc-accent); --bs-nav-pills-link-active-color: var(--fc-dark); }
+[data-bs-theme='dark'] .nav-tabs { --bs-nav-tabs-link-active-bg: var(--fc-surface); }
+[data-bs-theme='dark'] .pagination { --bs-pagination-bg: var(--fc-surface); --bs-pagination-active-bg: var(--fc-accent); --bs-pagination-active-border-color: var(--fc-accent); --bs-pagination-active-color: var(--fc-dark); }
+[data-bs-theme='dark'] .text-bg-dark { background-color: #4a5058 !important; }
+[data-bs-theme='dark'] .fc-method { border-color: var(--fc-border); }
+[data-bs-theme='dark'] .fc-method:has(input:checked) { border-color: var(--fc-accent); background: rgba(199, 244, 100, .12); }
+[data-bs-theme='dark'] .fc-method:has(input:focus-visible) { outline-color: var(--fc-accent); }
+[data-bs-theme='dark'] .fc-step { background: var(--fc-surface-2); }
+[data-bs-theme='dark'] .btn-primary { --bs-btn-focus-shadow-rgb: 199, 244, 100; }
+
+/* Nút kiểu mẫu: chữ in hoa, khối lệch phía sau. */
+[data-bs-theme='dark'] .btn-primary:not(.btn-sm) {
+    --bs-btn-border-radius: 0;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-size: .875rem;
+    box-shadow: .3rem .3rem 0 rgba(255, 255, 255, .14);
+}
+
+[data-bs-theme='dark'] .btn-lg.fc-btn { --bs-btn-border-radius: 0; --bs-btn-font-size: .9rem; --bs-btn-padding-y: .8rem; --bs-btn-padding-x: 1.5rem; text-transform: uppercase; font-weight: 600; }
+
+.fc-site { min-height: 100vh; }
+.fc-accent { color: var(--fc-accent); }
+.fc-display { font-weight: 700; text-transform: uppercase; letter-spacing: -.01em; line-height: 1.15; font-size: clamp(1.6rem, 1.1rem + 1.8vw, 2.5rem); }
+
+.fc-site-header { background: var(--fc-dark); border-bottom: 1px solid var(--fc-border, #34383e); }
+.fc-site-nav .nav-link { text-transform: uppercase; font-size: .8125rem; font-weight: 600; letter-spacing: .03em; color: #eceee9; }
+.fc-site-nav .nav-link:hover,
+.fc-site-nav .nav-link:focus-visible,
+.fc-site-nav .nav-link.active { color: var(--fc-accent); }
+.fc-site-nav .nav-link.active { text-decoration: underline; text-underline-offset: .5rem; text-decoration-thickness: 2px; }
+
+.fc-site-footer { background: #101113; color: #eceee9; }
+
+/* Dải tiêu đề của khu vực hội viên */
+.fc-banner {
+    padding: 3rem 0 2.5rem;
+    background: linear-gradient(90deg, rgba(23, 25, 28, .95) 25%, rgba(23, 25, 28, .45)), url('/images/member.jpg') center 40% / cover;
+    border-bottom: 3px solid var(--fc-accent);
+}
+
+.fc-eyebrow { color: var(--fc-accent); font-size: .75rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+
+.fc-site .fc-stat-value { color: var(--fc-accent); }
+
+/* Trang chủ */
+.fc-site section[id] { scroll-margin-top: 4.5rem; }
+
+.fc-hero {
+    display: flex;
+    align-items: center;
+    min-height: 38rem;
+    padding: 5rem 0 3rem;
+    color: #fff;
+    background: linear-gradient(90deg, rgba(16, 17, 19, .95) 20%, rgba(16, 17, 19, .35)), url('/images/hero.jpg') center / cover;
+}
+
+.fc-hero-title { font-size: clamp(2.25rem, 1.2rem + 4.5vw, 4.5rem); }
+.fc-hero-text { max-width: 34rem; margin-bottom: 2rem; }
+.fc-hero-stats { display: flex; flex-wrap: wrap; gap: 3rem; margin: 3.5rem 0 0; }
+.fc-hero-stats dd { font-size: 2.25rem; }
+.fc-hero-stats dt { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; }
+
+.fc-section { padding: 5rem 0; }
+.fc-section-alt { background: #1c1f22; }
+.fc-section-note { max-width: 36rem; }
+.fc-panel { background: var(--fc-surface); }
+.fc-photo { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; box-shadow: .75rem .75rem 0 var(--fc-surface-2); }
+.fc-feature-icon { font-size: 2.25rem; color: var(--fc-accent); }
+
+.fc-band {
+    padding: 6rem 0;
+    color: #fff;
+    background: linear-gradient(rgba(16, 17, 19, .55), rgba(16, 17, 19, .92)), url('/images/classes.jpg') center / cover;
+}
+
+.fc-chip { border: 1px solid rgba(255, 255, 255, .5); padding: .35rem .9rem; text-transform: uppercase; font-size: .8125rem; font-weight: 600; }
+
+/* Thẻ buổi học, theo khối "sự kiện" của mẫu */
+.fc-event {
+    display: grid;
+    gap: 1.25rem;
+    padding: 1.75rem;
+    margin-bottom: 1rem;
+    background: var(--fc-surface);
+    border-left: 3px solid var(--fc-accent);
+}
+
+.fc-event > * { min-width: 0; }
+
+@media (min-width: 768px) {
+    .fc-event { grid-template-columns: 2fr 1fr auto; align-items: center; }
+}
+
+.fc-trainer { background: var(--fc-surface); display: flex; flex-direction: column; }
+.fc-trainer-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    font-size: 3.5rem;
+    font-weight: 700;
+    color: var(--fc-accent);
+    background: linear-gradient(160deg, var(--fc-surface-2), #131518);
+}
+.fc-trainer-info { padding: 1.25rem; border-left: 3px solid var(--fc-accent); flex: 1; }
+
+/* Thẻ gói tập, dùng ở Trang chủ và trang Gói tập của hội viên */
+.fc-plan {
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+    border: 1px solid var(--fc-border, #e6e8e3);
+    border-top: 3px solid var(--fc-accent);
+    background: var(--fc-surface, #fff);
+}
+.fc-price { font-size: 1.5rem; font-weight: 700; }
+.fc-site .fc-price { color: var(--fc-accent); }
+
+/* Thẻ buổi học nằm trong card thì đậm hơn nền card một bậc để vẫn tách khối. */
+.card .fc-event { background: var(--fc-surface-2, #f7f8f6); }
+.card .fc-event:last-of-type { margin-bottom: .5rem; }

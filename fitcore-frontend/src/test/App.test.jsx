@@ -16,9 +16,9 @@ const renderAt = (path) => render(
 afterEach(restoreServer);
 
 describe('Điều hướng', () => {
-    it('đưa khách từ trang chủ về trang đăng nhập có thương hiệu', async () => {
+    it('trang đăng nhập có thương hiệu', async () => {
         fakeServer({ 'get /api/auth/me': guest });
-        renderAt('/');
+        renderAt('/login');
 
         expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument();
         expect(screen.getByText('Train smarter. Live stronger.')).toBeInTheDocument();

@@ -7,7 +7,7 @@ import DataTable from '../../components/DataTable';
 import FilterSelect from '../../components/FilterSelect';
 import Flash from '../../components/Flash';
 import Pager from '../../components/Pager';
-import { ErrorState, LoadingState } from '../../components/States';
+import { EmptyState, ErrorState, LoadingState } from '../../components/States';
 import StatusBadge from '../../components/StatusBadge';
 import useFetch from '../../hooks/useFetch';
 import usePagedList from '../../hooks/usePagedList';
@@ -63,22 +63,30 @@ export default function MyClasses() {
         bookings.filter('scope', value);
     };
 
-    const renderSchedule = (session) => (
-        <tr key={session.id}>
-            <td className="text-nowrap">{formatSessionTime(session.starts_at, session.ends_at)}</td>
-            <td className="text-nowrap">{session.gym_class.name}</td>
-            <td className="text-nowrap">{session.trainer.name}</td>
-            <td className="text-nowrap">{session.room ?? '—'}</td>
-            <td className="text-nowrap">{session.booked_count}/{session.capacity}</td>
-            <td>
-                {session.can_book && (
-                    <Button size="sm" disabled={busy === session.id} onClick={() => book(session)} aria-label={`Đặt chỗ ${session.gym_class.name} ${formatSessionTime(session.starts_at, session.ends_at)}`}>Đặt chỗ</Button>
-                )}
-                {!session.can_book && session.my_booking_id && <span className="badge text-bg-success">Đã đặt</span>}
-                {!session.can_book && !session.my_booking_id && <span className="small text-secondary">{session.unavailable_reason}</span>}
-            </td>
-        </tr>
-    );
+    const renderSchedule = (session) => {
+        const when = formatSessionTime(session.starts_at, session.ends_at);
+
+        return (
+            <article className="fc-event" key={session.id}>
+                <div>
+                    <h3 className="h5 text-uppercase fw-bold">{session.gym_class.name}</h3>
+                    <p className="mb-1"><i className="bi bi-calendar-event me-2" aria-hidden="true" />{when}</p>
+                    <p className="mb-0 text-secondary"><i className="bi bi-person me-2" aria-hidden="true" />{session.trainer.name}</p>
+                </div>
+                <div>
+                    <p className="mb-1"><i className="bi bi-geo-alt me-2" aria-hidden="true" />{session.room ?? 'Chưa xếp phòng'}</p>
+                    <p className="mb-0 text-secondary">Còn {Math.max(0, session.capacity - session.booked_count)}/{session.capacity} chỗ</p>
+                </div>
+                <div className="text-md-end">
+                    {session.can_book && (
+                        <Button disabled={busy === session.id} onClick={() => book(session)} aria-label={`Đặt chỗ ${session.gym_class.name} ${when}`}>Đặt chỗ</Button>
+                    )}
+                    {!session.can_book && session.my_booking_id && <span className="badge text-bg-success">Đã đặt</span>}
+                    {!session.can_book && !session.my_booking_id && <span className="small text-secondary">{session.unavailable_reason}</span>}
+                </div>
+            </article>
+        );
+    };
 
     const renderBooking = (booking) => (
         <tr key={booking.id}>
@@ -124,12 +132,9 @@ export default function MyClasses() {
                     {!schedule.error && !schedule.data && <LoadingState />}
                     {!schedule.error && schedule.data && (
                         <>
-                            <DataTable
-                                headers={['Thời gian', 'Bộ môn', 'Huấn luyện viên', 'Phòng', 'Chỗ đã đặt', 'Đặt chỗ']}
-                                rows={schedule.data.data}
-                                emptyMessage="Chưa có buổi học nào sắp tới."
-                                renderRow={renderSchedule}
-                            />
+                            {schedule.data.data.length === 0
+                                ? <EmptyState message="Chưa có buổi học nào sắp tới." />
+                                : schedule.data.data.map(renderSchedule)}
                             <Pager meta={schedule.data.meta} noun="buổi học" onPage={schedule.goTo} />
                         </>
                     )}

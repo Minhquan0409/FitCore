@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router';
 import { AuthProvider } from './auth/AuthContext';
+import HomeGate from './auth/HomeGate';
 import { GuestOnly, RequireAuth, RequireRole } from './auth/RouteGuards';
 import AppLayout from './layouts/AppLayout';
 import Accounts from './pages/admin/Accounts';
@@ -62,10 +63,13 @@ export default function App() {
                 {/* Liên kết trong email mở được cả khi đang đăng nhập. */}
                 <Route path="/reset-password" element={<ResetPassword />} />
 
-                <Route element={<RequireAuth />}>
+                <Route element={<HomeGate />}>
                     <Route element={<AppLayout title="Tổng quan" />}>
                         <Route path="/" element={<Dashboard />} />
                     </Route>
+                </Route>
+
+                <Route element={<RequireAuth />}>
                     <Route element={<AppLayout title="Hồ sơ cá nhân" />}>
                         <Route path="/profile" element={<Profile />} />
                     </Route>
