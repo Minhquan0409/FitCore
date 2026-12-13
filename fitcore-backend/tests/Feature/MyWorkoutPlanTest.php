@@ -34,7 +34,7 @@ class MyWorkoutPlanTest extends TestCase
         ]);
         WorkoutPlanItem::factory()->create([
             'workout_plan_id' => $plan->id,
-            'exercise_id' => Exercise::factory()->create(['name' => "Bài của $title"])->id,
+            'exercise_id' => Exercise::factory()->create(['name' => "Bài của $title", 'instructions' => "Cách tập $title"])->id,
         ]);
 
         return $plan;
@@ -51,6 +51,7 @@ class MyWorkoutPlanTest extends TestCase
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.title', 'Hiện tại')
             ->assertJsonPath('data.0.items.0.exercise.name', 'Bài của Hiện tại')
+            ->assertJsonPath('data.0.items.0.exercise.instructions', 'Cách tập Hiện tại')
             ->assertJsonPath('data.1.title', 'Cũ');
     }
 

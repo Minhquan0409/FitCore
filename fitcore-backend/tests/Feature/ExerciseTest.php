@@ -7,6 +7,7 @@ use App\Models\Exercise;
 use App\Models\Member;
 use App\Models\Trainer;
 use App\Models\User;
+use Database\Seeders\ExerciseCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,6 +45,34 @@ class ExerciseTest extends TestCase
             ->assertOk()->assertJsonPath('data.status.value', 'active');
         $this->putJson(route('api.staff.exercises.update', $exercise), ['name' => 'Back Squat'])->assertJsonValidationErrors('status');
         $this->putJson(route('api.staff.exercises.update', Exercise::factory()->create()), $payload)->assertJsonValidationErrors('name');
+    }
+
+    public function test_instructions_are_saved_and_length_limited(): void
+    {
+        $this->actingAs(Trainer::factory()->create()->user);
+        $instructions = "Chuẩn bị:\n- Đứng thẳng.";
+
+        $this->postJson(route('api.staff.exercises.store'), ['name' => 'Squat', 'instructions' => $instructions])
+            ->assertCreated()->assertJsonPath('data.instructions', $instructions);
+        $this->postJson(route('api.staff.exercises.store'), ['name' => 'Plank', 'instructions' => str_repeat('a', 5001)])
+            ->assertJsonValidationErrors('instructions');
+    }
+
+    public function test_catalog_seeder_fills_blanks_without_duplicating_or_overwriting(): void
+    {
+        Exercise::factory()->create(['name' => 'Squat', 'muscle_group' => 'Đùi', 'status' => CatalogStatus::Inactive]);
+
+        $this->seed(ExerciseCatalogSeeder::class);
+        $count = Exercise::count();
+        $this->seed(ExerciseCatalogSeeder::class);
+
+        $this->assertSame($count, Exercise::count());
+        $this->assertSame(0, Exercise::whereNull('instructions')->count());
+        $this->assertDatabaseHas('exercises', ['name' => 'Squat', 'muscle_group' => 'Đùi', 'status' => 'inactive']);
+        Exercise::all()->each(function (Exercise $exercise): void {
+            $this->assertLessThanOrEqual(5000, mb_strlen($exercise->instructions), $exercise->name);
+            $this->assertLessThanOrEqual(1000, mb_strlen((string) $exercise->description), $exercise->name);
+        });
     }
 
     public function test_members_cannot_edit_exercises(): void

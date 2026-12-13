@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'muscle_group', 'description', 'status'])]
+#[Fillable(['name', 'muscle_group', 'description', 'instructions', 'status'])]
 class Exercise extends Model
 {
     use HasFactory;

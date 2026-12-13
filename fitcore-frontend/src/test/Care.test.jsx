@@ -518,6 +518,24 @@ describe('Thư viện bài tập', () => {
         expect(posts(calls, 'put')[0].body).toMatchObject({ name: 'Squat', status: 'inactive' });
     });
 
+    it('xem được hướng dẫn cách tập của bài có hướng dẫn', async () => {
+        fakeServer({
+            ...base,
+            'get /api/auth/me': [200, { data: trainer }],
+            'get /api/staff/exercises': pageOf([
+                { ...exercises[0], instructions: 'Đẩy hông ra sau rồi gập gối.' },
+                { ...exercises[0], id: 2, name: 'Plank', instructions: null },
+            ]),
+        });
+        const user = userEvent.setup();
+        renderAt('/exercises');
+
+        await user.click(await screen.findByRole('button', { name: 'Cách tập Squat' }));
+
+        expect(within(screen.getByRole('dialog')).getByText('Đẩy hông ra sau rồi gập gối.')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Cách tập Plank', hidden: true })).not.toBeInTheDocument();
+    });
+
     it('hội viên không vào được thư viện', async () => {
         const calls = fakeServer({ ...base, 'get /api/auth/me': [200, { data: account({ role: option('member', 'Hội viên') }) }] });
         renderAt('/exercises');

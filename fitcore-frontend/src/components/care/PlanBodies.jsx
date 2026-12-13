@@ -1,5 +1,7 @@
-import { Form, Table } from 'react-bootstrap';
+import { useState } from 'react';
+import { Button, Form, Table } from 'react-bootstrap';
 import { formatSeconds } from '../../lib/format';
+import ExerciseGuideModal from './ExerciseGuideModal';
 
 const WORKLOAD = (item) => [
     item.sets && item.reps ? `${item.sets} hiệp × ${item.reps} lần` : null,
@@ -11,6 +13,7 @@ const WORKLOAD = (item) => [
  * có ô đánh dấu đã tập; không thì chỉ hiển thị trạng thái.
  */
 export function WorkoutBody({ plan, onToggle }) {
+    const [guide, setGuide] = useState(null);
     const byDay = {};
     plan.items.forEach((item) => (byDay[item.day_no] ??= []).push(item));
     const days = Object.entries(byDay);
@@ -28,7 +31,11 @@ export function WorkoutBody({ plan, onToggle }) {
                         <tbody>
                             {items.map((item) => (
                                 <tr key={item.id}>
-                                    <td className="text-nowrap">{item.exercise.name}{item.exercise.muscle_group && <span className="small text-secondary"> · {item.exercise.muscle_group}</span>}</td>
+                                    <td className="text-nowrap">{item.exercise.name}{item.exercise.muscle_group && <span className="small text-secondary"> · {item.exercise.muscle_group}</span>}
+                                        {item.exercise.instructions && (
+                                            <Button variant="link" size="sm" className="py-0" onClick={() => setGuide(item.exercise)} aria-label={`Cách tập ${item.exercise.name}`}>Cách tập</Button>
+                                        )}
+                                    </td>
                                     <td className="text-nowrap">{WORKLOAD(item)}</td>
                                     <td>{item.note ?? '—'}</td>
                                     <td className="text-nowrap">
@@ -42,6 +49,7 @@ export function WorkoutBody({ plan, onToggle }) {
                     </Table>
                 </div>
             ))}
+            {guide && <ExerciseGuideModal exercise={guide} onClose={() => setGuide(null)} />}
         </>
     );
 }

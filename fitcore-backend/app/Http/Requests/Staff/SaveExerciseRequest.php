@@ -25,6 +25,7 @@ class SaveExerciseRequest extends FormRequest
             'name' => ['required', 'string', 'max:255', Rule::unique(Exercise::class)->ignore($this->route('exercise'))],
             'muscle_group' => ['nullable', 'string', 'max:50'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'instructions' => ['nullable', 'string', 'max:5000'],
             // Chỉ khi sửa; bài tập mới luôn đang áp dụng.
             'status' => [$this->route('exercise') ? 'required' : 'prohibited', Rule::enum(CatalogStatus::class)],
         ];
@@ -32,6 +33,6 @@ class SaveExerciseRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['name' => 'tên bài tập', 'muscle_group' => 'nhóm cơ', 'description' => 'mô tả', 'status' => 'trạng thái'];
+        return ['name' => 'tên bài tập', 'muscle_group' => 'nhóm cơ', 'description' => 'mô tả', 'instructions' => 'hướng dẫn cách tập', 'status' => 'trạng thái'];
     }
 }

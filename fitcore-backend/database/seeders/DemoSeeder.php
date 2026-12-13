@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Enums\AccountStatus;
 use App\Enums\Role;
 use App\Models\ClassSession;
-use App\Models\Exercise;
 use App\Models\GymClass;
 use App\Models\Member;
 use App\Models\Trainer;
@@ -47,11 +46,7 @@ class DemoSeeder extends Seeder
             ]);
         }
 
-        foreach (['Squat' => 'Chân', 'Bench Press' => 'Ngực', 'Deadlift' => 'Lưng', 'Plank' => 'Bụng'] as $name => $group) {
-            Exercise::firstOrCreate(['name' => $name], ['muscle_group' => $group]);
-        }
-
-        $this->call(PlanCatalogSeeder::class);
+        $this->call([ExerciseCatalogSeeder::class, PlanCatalogSeeder::class]);
         $this->seedClassSessions($trainer);
     }
 
