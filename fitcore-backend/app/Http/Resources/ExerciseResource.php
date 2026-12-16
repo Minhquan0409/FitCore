@@ -20,6 +20,8 @@ class ExerciseResource extends JsonResource
             'muscle_group' => $this->muscle_group,
             'description' => $this->description,
             'instructions' => $this->instructions,
+            'video_url' => $this->video_url,
+            'video_id' => $this->video_id,
             'status' => $this->option($this->status),
         ];
     }

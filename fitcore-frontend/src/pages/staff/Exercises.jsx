@@ -62,7 +62,7 @@ export default function Exercises() {
                                     <td className="fc-pre-line">{exercise.description ?? '—'}</td>
                                     <td><StatusBadge status={exercise.status} /></td>
                                     <td className="text-end text-nowrap">
-                                        {exercise.instructions && (
+                                        {(exercise.instructions || exercise.video_id) && (
                                             <Button size="sm" variant="outline-secondary" className="me-2" onClick={() => setGuide(exercise)} aria-label={`Cách tập ${exercise.name}`}>Cách tập</Button>
                                         )}
                                         <Button size="sm" variant="outline-secondary" onClick={() => setEditing(exercise)} aria-label={`Sửa ${exercise.name}`}>Sửa</Button>
@@ -87,6 +87,7 @@ function ExerciseModal({ exercise, statuses = [], onSaved, onClose }) {
         muscle_group: exercise?.muscle_group ?? '',
         description: exercise?.description ?? '',
         instructions: exercise?.instructions ?? '',
+        video_url: exercise?.video_url ?? '',
         ...(exercise ? { status: exercise.status.value } : {}),
     };
 
@@ -106,6 +107,7 @@ function ExerciseModal({ exercise, statuses = [], onSaved, onClose }) {
                     <FormField name="muscle_group" label="Nhóm cơ (không bắt buộc)" value={values.muscle_group} onChange={change} error={errors.muscle_group} maxLength={50} />
                     <FormField as="textarea" rows={3} name="description" label="Mô tả (không bắt buộc)" value={values.description} onChange={change} error={errors.description} maxLength={1000} />
                     <FormField as="textarea" rows={10} name="instructions" label="Hướng dẫn cách tập (không bắt buộc)" value={values.instructions} onChange={change} error={errors.instructions} maxLength={5000} />
+                    <FormField type="url" name="video_url" label="Link video YouTube (không bắt buộc)" value={values.video_url} onChange={change} error={errors.video_url} maxLength={255} />
                     {exercise && (
                         <FormField as="select" name="status" label="Trạng thái" value={values.status} onChange={change} error={errors.status}>
                             {statuses.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -534,6 +534,27 @@ describe('Thư viện bài tập', () => {
 
         expect(within(screen.getByRole('dialog')).getByText('Đẩy hông ra sau rồi gập gối.')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Cách tập Plank', hidden: true })).not.toBeInTheDocument();
+    });
+
+    it('phát video YouTube nhúng cho bài chỉ có video và gỡ trình phát khi đóng', async () => {
+        fakeServer({
+            ...base,
+            'get /api/auth/me': [200, { data: trainer }],
+            'get /api/staff/exercises': pageOf([
+                { ...exercises[0], instructions: null, video_url: 'https://www.youtube.com/watch?v=abcDEF_-123', video_id: 'abcDEF_-123' },
+            ]),
+        });
+        const user = userEvent.setup();
+        renderAt('/exercises');
+
+        await user.click(await screen.findByRole('button', { name: 'Cách tập Squat' }));
+
+        const dialog = screen.getByRole('dialog');
+        expect(within(dialog).getByTitle('Video hướng dẫn Squat')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/abcDEF_-123');
+        expect(within(dialog).getByRole('link', { name: 'Mở trên YouTube' })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=abcDEF_-123');
+
+        await user.click(within(dialog).getByText('Đóng', { selector: '.modal-footer button' }));
+        await waitFor(() => expect(screen.queryByTitle('Video hướng dẫn Squat')).not.toBeInTheDocument());
     });
 
     it('hội viên không vào được thư viện', async () => {

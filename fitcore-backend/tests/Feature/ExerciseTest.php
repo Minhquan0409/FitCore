@@ -58,6 +58,52 @@ class ExerciseTest extends TestCase
             ->assertJsonValidationErrors('instructions');
     }
 
+    public function test_youtube_links_are_normalised_and_can_be_cleared(): void
+    {
+        $this->actingAs(Trainer::factory()->create()->user);
+        $canonical = 'https://www.youtube.com/watch?v=abcDEF_-123';
+
+        foreach ([
+            $canonical,
+            'https://youtu.be/abcDEF_-123?si=xyz',
+            'https://m.youtube.com/watch?t=10&v=abcDEF_-123',
+            'https://www.youtube.com/shorts/abcDEF_-123',
+            'https://www.youtube.com/embed/abcDEF_-123',
+            'youtube.com/live/abcDEF_-123',
+        ] as $index => $url) {
+            $this->postJson(route('api.staff.exercises.store'), ['name' => "Bài $index", 'video_url' => $url])
+                ->assertCreated()->assertJsonPath('data.video_url', $canonical)->assertJsonPath('data.video_id', 'abcDEF_-123');
+        }
+
+        $exercise = Exercise::firstWhere('name', 'Bài 0');
+        $payload = ['name' => 'Bài 0', 'status' => 'active'];
+
+        // Không gửi trường video thì giữ nguyên; gửi chuỗi rỗng thì gỡ video.
+        $this->putJson(route('api.staff.exercises.update', $exercise), $payload)->assertOk()->assertJsonPath('data.video_url', $canonical);
+        $this->putJson(route('api.staff.exercises.update', $exercise), [...$payload, 'video_url' => ''])
+            ->assertOk()->assertJsonPath('data.video_url', null)->assertJsonPath('data.video_id', null);
+    }
+
+    public function test_non_youtube_or_malformed_video_links_are_rejected(): void
+    {
+        $this->actingAs(Trainer::factory()->create()->user);
+
+        foreach ([
+            'https://vimeo.com/123456',
+            'https://youtube.com.evil.example/watch?v=abcDEF_-123',
+            'https://evil.example/?u=https://youtu.be/abcDEF_-123',
+            'https://www.youtube.com/watch?v=ngan',
+            'https://www.youtube.com/watch?v[]=abcDEF_-123',
+            'https://www.youtube.com/@kenh',
+            'javascript:alert(1)',
+        ] as $url) {
+            $this->postJson(route('api.staff.exercises.store'), ['name' => 'Squat', 'video_url' => $url])
+                ->assertJsonValidationErrors('video_url');
+        }
+
+        $this->assertDatabaseCount('exercises', 0);
+    }
+
     public function test_catalog_seeder_fills_blanks_without_duplicating_or_overwriting(): void
     {
         Exercise::factory()->create(['name' => 'Squat', 'muscle_group' => 'Đùi', 'status' => CatalogStatus::Inactive]);
@@ -68,6 +114,7 @@ class ExerciseTest extends TestCase
 
         $this->assertSame($count, Exercise::count());
         $this->assertSame(0, Exercise::whereNull('instructions')->count());
+        Exercise::all()->each(fn (Exercise $exercise) => $this->assertNotNull($exercise->video_id, $exercise->name));
         $this->assertDatabaseHas('exercises', ['name' => 'Squat', 'muscle_group' => 'Đùi', 'status' => 'inactive']);
         Exercise::all()->each(function (Exercise $exercise): void {
             $this->assertLessThanOrEqual(5000, mb_strlen($exercise->instructions), $exercise->name);

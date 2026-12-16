@@ -24,7 +24,7 @@ class WorkoutPlanResource extends JsonResource
             ...$this->planHeader($request),
             'items' => $items->map(fn ($item) => [
                 'id' => $item->id,
-                'exercise' => $item->exercise->only(['id', 'name', 'muscle_group', 'description', 'instructions']),
+                'exercise' => $item->exercise->only(['id', 'name', 'muscle_group', 'description', 'instructions', 'video_url', 'video_id']),
                 'day_no' => $item->day_no,
                 'sets' => $item->sets,
                 'reps' => $item->reps,

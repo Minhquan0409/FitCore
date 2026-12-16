@@ -3,12 +3,14 @@
 namespace App\Models;
 
 use App\Enums\CatalogStatus;
+use App\Support\YouTube;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'muscle_group', 'description', 'instructions', 'status'])]
+#[Fillable(['name', 'muscle_group', 'description', 'instructions', 'video_url', 'status'])]
 class Exercise extends Model
 {
     use HasFactory;
@@ -18,6 +20,11 @@ class Exercise extends Model
         return [
             'status' => CatalogStatus::class,
         ];
+    }
+
+    protected function videoId(): Attribute
+    {
+        return Attribute::get(fn (): ?string => YouTube::videoId($this->video_url));
     }
 
     public function workoutPlanItems(): HasMany

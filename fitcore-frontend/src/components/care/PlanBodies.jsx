@@ -32,7 +32,7 @@ export function WorkoutBody({ plan, onToggle }) {
                             {items.map((item) => (
                                 <tr key={item.id}>
                                     <td className="text-nowrap">{item.exercise.name}{item.exercise.muscle_group && <span className="small text-secondary"> · {item.exercise.muscle_group}</span>}
-                                        {item.exercise.instructions && (
+                                        {(item.exercise.instructions || item.exercise.video_id) && (
                                             <Button variant="link" size="sm" className="py-0" onClick={() => setGuide(item.exercise)} aria-label={`Cách tập ${item.exercise.name}`}>Cách tập</Button>
                                         )}
                                     </td>
