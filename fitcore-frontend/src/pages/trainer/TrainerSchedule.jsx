@@ -6,6 +6,8 @@ import DataTable from '../../components/DataTable';
 import Pager from '../../components/Pager';
 import { ErrorState, LoadingState } from '../../components/States';
 import StatusBadge from '../../components/StatusBadge';
+import TodayBadge from '../../components/TodayBadge';
+import TodaySessions from '../../components/TodaySessions';
 import usePagedList from '../../hooks/usePagedList';
 import { formatSessionTime } from '../../lib/format';
 
@@ -18,6 +20,8 @@ export default function TrainerSchedule() {
     );
 
     return (
+        <>
+        <TodaySessions />
         <Card title="Lịch dạy của tôi">
             <Row className="g-2 mb-3">
                 <Col sm={6} md={3}>{dateFilter('from', 'Từ ngày')}</Col>
@@ -34,7 +38,7 @@ export default function TrainerSchedule() {
                         emptyMessage="Bạn chưa có buổi học nào trong khoảng này."
                         renderRow={(session) => (
                             <tr key={session.id}>
-                                <td className="text-nowrap">{formatSessionTime(session.starts_at, session.ends_at)}</td>
+                                <td className="text-nowrap">{formatSessionTime(session.starts_at, session.ends_at)}<TodayBadge at={session.starts_at} /></td>
                                 <td className="text-nowrap">{session.gym_class.name}</td>
                                 <td className="text-nowrap">{session.room ?? '—'}</td>
                                 <td className="text-nowrap">{session.booked_count}/{session.capacity}</td>
@@ -51,5 +55,6 @@ export default function TrainerSchedule() {
 
             {viewing && <ClassBookingsModal session={viewing} onClose={() => setViewing(null)} />}
         </Card>
+        </>
     );
 }

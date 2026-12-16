@@ -11,6 +11,8 @@ import FormModal from '../../components/FormModal';
 import Pager from '../../components/Pager';
 import { ErrorState, LoadingState } from '../../components/States';
 import StatusBadge from '../../components/StatusBadge';
+import TodayBadge from '../../components/TodayBadge';
+import TodaySessions from '../../components/TodaySessions';
 import useFetch from '../../hooks/useFetch';
 import usePagedList from '../../hooks/usePagedList';
 import { formatSessionTime } from '../../lib/format';
@@ -27,18 +29,24 @@ export default function ClassSessions() {
     const [editing, setEditing] = useState(undefined);
     const [cancelling, setCancelling] = useState(null);
     const [viewing, setViewing] = useState(null);
+    // Đổi khóa để khung "hôm nay" tải lại sau khi lịch hoặc chỗ đặt thay đổi.
+    const [version, setVersion] = useState(0);
+    const reload = () => {
+        list.reload();
+        setVersion((current) => current + 1);
+    };
 
     const saved = (session) => {
         setFlash({ variant: 'success', message: editing ? 'Đã cập nhật buổi học.' : `Đã thêm buổi ${session.gym_class.name}.` });
         setEditing(undefined);
-        list.reload();
+        reload();
     };
 
     const cancelSession = async ({ reason }) => {
         await http.post(`/api/admin/class-sessions/${cancelling.id}/cancel`, { reason });
         setFlash({ variant: 'success', message: 'Đã hủy buổi học. Hội viên đã đặt chỗ được thông báo.' });
         setCancelling(null);
-        list.reload();
+        reload();
     };
 
     const error = list.error ?? meta.error ?? classes.error ?? trainers.error;
@@ -50,6 +58,8 @@ export default function ClassSessions() {
     return (
         <>
             <Flash flash={flash} onClose={() => setFlash(null)} />
+
+            <TodaySessions key={version} />
 
             <Card title="Lịch buổi học" actions={<Button size="sm" onClick={() => setEditing(null)}>Thêm buổi học</Button>}>
                 <Row className="g-2 mb-3">
@@ -76,7 +86,7 @@ export default function ClassSessions() {
                             emptyMessage="Không có buổi học phù hợp."
                             renderRow={(session) => (
                                 <tr key={session.id}>
-                                    <td className="text-nowrap">{formatSessionTime(session.starts_at, session.ends_at)}</td>
+                                    <td className="text-nowrap">{formatSessionTime(session.starts_at, session.ends_at)}<TodayBadge at={session.starts_at} /></td>
                                     <td className="text-nowrap">{session.gym_class.name}</td>
                                     <td className="text-nowrap">{session.trainer.name}</td>
                                     <td className="text-nowrap">{session.room ?? '—'}</td>
@@ -115,7 +125,7 @@ export default function ClassSessions() {
                 </FormModal>
             )}
 
-            {viewing && <ClassBookingsModal session={viewing} canCancel onChanged={list.reload} onClose={() => setViewing(null)} />}
+            {viewing && <ClassBookingsModal session={viewing} canCancel onChanged={reload} onClose={() => setViewing(null)} />}
         </>
     );
 }

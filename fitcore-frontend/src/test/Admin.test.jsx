@@ -87,7 +87,7 @@ describe('Dashboard quản trị', () => {
     });
 
     it('cho thử lại khi không tải được số liệu', async () => {
-        fakeServer({ ...base, 'get /api/admin/dashboard': [500, {}] });
+        fakeServer({ ...base, 'get /api/admin/dashboard': [500, {}], 'get /api/class-sessions/today': [200, { data: [], date: '2026-12-16' }] });
         renderAt('/');
 
         expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeInTheDocument();

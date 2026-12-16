@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthContext';
 import Card from '../components/Card';
 import StatusBadge from '../components/StatusBadge';
+import TodaySessions from '../components/TodaySessions';
 import AdminOverview from './admin/AdminOverview';
 import MemberOverview from './member/MemberOverview';
 import TrainerOverview from './trainer/TrainerOverview';
@@ -22,6 +23,7 @@ export default function Dashboard() {
                     </div>
                 )}
             </Card>
+            <TodaySessions />
             {user.role.value === 'admin' && <AdminOverview />}
             {user.role.value === 'trainer' && <TrainerOverview />}
             {user.role.value === 'member' && <MemberOverview />}

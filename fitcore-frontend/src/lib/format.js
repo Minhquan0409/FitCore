@@ -45,6 +45,11 @@ export const formatTimeRange = (start, end) => `${time.format(new Date(start))}�
 /** Buổi học → "12/12/2026 · 09:00–10:00". API trả giờ theo múi giờ ứng dụng nên cắt phần ngày từ chuỗi ISO. */
 export const formatSessionTime = (start, end) => `${formatDate(start.slice(0, 10))} · ${formatTimeRange(start, end)}`;
 
+const isoDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+
+/** Thời điểm ISO có rơi vào ngày hôm nay (giờ Việt Nam) hay không. */
+export const isToday = (value) => value.slice(0, 10) === isoDay.format(new Date());
+
 /** ISO "2026-12-12T09:00:00+07:00" → "2026-12-12T09:00" cho ô datetime-local. */
 export const toDateTimeInput = (value) => value.slice(0, 16);
 

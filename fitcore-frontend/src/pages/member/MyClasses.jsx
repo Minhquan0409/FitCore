@@ -9,6 +9,8 @@ import Flash from '../../components/Flash';
 import Pager from '../../components/Pager';
 import { EmptyState, ErrorState, LoadingState } from '../../components/States';
 import StatusBadge from '../../components/StatusBadge';
+import TodayBadge from '../../components/TodayBadge';
+import TodaySessions from '../../components/TodaySessions';
 import useFetch from '../../hooks/useFetch';
 import usePagedList from '../../hooks/usePagedList';
 import { formatDateTime, formatSessionTime } from '../../lib/format';
@@ -19,6 +21,8 @@ export default function MyClasses() {
     const [flash, setFlash] = useState(null);
     const [busy, setBusy] = useState(null);
     const [cancelling, setCancelling] = useState(null);
+    // Đổi khóa để khung "hôm nay" tải lại sau khi đặt hoặc hủy chỗ.
+    const [version, setVersion] = useState(0);
     const meta = useFetch('/api/meta');
     const schedule = usePagedList('/api/my/class-sessions', { gym_class_id: '', from: '' });
     const [scope, setScope] = useState('upcoming');
@@ -27,6 +31,7 @@ export default function MyClasses() {
     const refresh = () => {
         schedule.reload();
         bookings.reload();
+        setVersion((current) => current + 1);
     };
 
     const book = async (session) => {
@@ -70,7 +75,7 @@ export default function MyClasses() {
             <article className="fc-event" key={session.id}>
                 <div>
                     <h3 className="h5 text-uppercase fw-bold">{session.gym_class.name}</h3>
-                    <p className="mb-1"><i className="bi bi-calendar-event me-2" aria-hidden="true" />{when}</p>
+                    <p className="mb-1"><i className="bi bi-calendar-event me-2" aria-hidden="true" />{when}<TodayBadge at={session.starts_at} /></p>
                     <p className="mb-0 text-secondary"><i className="bi bi-person me-2" aria-hidden="true" />{session.trainer.name}</p>
                 </div>
                 <div>
@@ -90,7 +95,7 @@ export default function MyClasses() {
 
     const renderBooking = (booking) => (
         <tr key={booking.id}>
-            <td className="text-nowrap">{formatSessionTime(booking.session.starts_at, booking.session.ends_at)}</td>
+            <td className="text-nowrap">{formatSessionTime(booking.session.starts_at, booking.session.ends_at)}<TodayBadge at={booking.session.starts_at} /></td>
             <td className="text-nowrap">{booking.session.gym_class}</td>
             <td className="text-nowrap">{booking.session.trainer}</td>
             <td className="text-nowrap">{booking.session.room ?? '—'}</td>
@@ -111,6 +116,8 @@ export default function MyClasses() {
     return (
         <>
             <Flash flash={flash} onClose={() => setFlash(null)} />
+
+            <TodaySessions key={version} />
 
             <Nav variant="pills" className="mb-3 gap-1" activeKey={tab} onSelect={setTab}>
                 <Nav.Item><Nav.Link eventKey="schedule">Lịch lớp</Nav.Link></Nav.Item>

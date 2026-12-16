@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\Staff\MemberController as StaffMemberController;
 use App\Http\Controllers\Api\Staff\NutritionPlanController;
 use App\Http\Controllers\Api\Staff\ProgressController;
 use App\Http\Controllers\Api\Staff\WorkoutPlanController;
+use App\Http\Controllers\Api\TodayClassSessionController;
 use App\Http\Controllers\Api\TrainerClassSessionController;
 use App\Http\Controllers\Api\TrainerDashboardController;
 use App\Http\Controllers\Api\TrainerMemberController;
@@ -65,6 +66,9 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])
         ->middleware('throttle:6,1,password')
         ->name('profile.password');
+
+    // Buổi học hôm nay của mọi vai trò; phạm vi theo vai trò nằm trong controller.
+    Route::get('/class-sessions/today', TodayClassSessionController::class)->middleware('role:admin,trainer,member')->name('class-sessions.today');
 
     // Thông báo của chính người đăng nhập, mọi vai trò.
     Route::prefix('notifications')->name('notifications.')->group(function () {
