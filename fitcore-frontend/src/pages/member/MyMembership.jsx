@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import Card from '../../components/Card';
 import CurrentPackage from '../../components/CurrentPackage';
 import DataTable from '../../components/DataTable';
@@ -81,7 +81,7 @@ export default function MyMembership() {
                     {(data) => (
                         <>
                             <DataTable
-                                headers={['Mã', 'Gói', 'Số tiền', 'Phương thức', 'Trạng thái', 'Thời gian']}
+                                headers={['Mã', 'Gói', 'Số tiền', 'Phương thức', 'Trạng thái', 'Thời gian', 'Phiếu thu']}
                                 rows={data.data}
                                 emptyMessage="Chưa có giao dịch nào."
                                 renderRow={(payment) => (
@@ -92,6 +92,11 @@ export default function MyMembership() {
                                         <td className="text-nowrap">{payment.method.label}</td>
                                         <td><StatusBadge status={payment.status} /></td>
                                         <td className="text-nowrap">{formatDateTime(payment.paid_at ?? payment.created_at)}</td>
+                                        <td>
+                                            {payment.has_receipt
+                                                ? <Link className="text-nowrap" to={`/payments/${payment.id}/receipt`} aria-label={`Phiếu thu ${payment.code}`}>Xem / In</Link>
+                                                : '—'}
+                                        </td>
                                     </tr>
                                 )}
                             />

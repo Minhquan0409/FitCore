@@ -370,3 +370,17 @@
 .fc-today-info { flex: 1 1 14rem; min-width: 0; }
 .is-done .fc-today-time,
 .is-done .fc-today-info { opacity: .6; }
+
+/* ---- Phiếu thu ---- */
+.fc-receipt-page { max-width: 48rem; }
+.fc-receipt { background: #fff; border: 1px solid #e6e8e3; border-radius: .75rem; padding: 2rem; overflow-wrap: anywhere; }
+.fc-receipt .d-contents { display: contents; }
+.fc-receipt-sign { min-height: 5rem; }
+.fc-receipt-refunded { border: 3px double #b02a37; color: #b02a37; font-weight: 700; text-align: center; padding: .5rem; }
+
+@media print {
+    @page { margin: 12mm; }
+    body { background: #fff; }
+    .fc-receipt-page { max-width: none; padding: 0 !important; }
+    .fc-receipt { border: 0; padding: 0; }
+}

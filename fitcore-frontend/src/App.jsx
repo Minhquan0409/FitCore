@@ -33,6 +33,7 @@ import MyProgress from './pages/member/MyProgress';
 import MyWorkout from './pages/member/MyWorkout';
 import NotFound from './pages/NotFound';
 import Notifications from './pages/Notifications';
+import PaymentReceipt from './pages/PaymentReceipt';
 import Profile from './pages/Profile';
 import UiLibrary from './pages/UiLibrary';
 
@@ -70,6 +71,10 @@ export default function App() {
                 </Route>
 
                 <Route element={<RequireAuth />}>
+                    {/* Trang in: không bọc AppLayout. */}
+                    <Route element={<RequireRole roles={['admin', 'member']} />}>
+                        <Route path="/payments/:id/receipt" element={<PaymentReceipt />} />
+                    </Route>
                     <Route element={<AppLayout title="Hồ sơ cá nhân" />}>
                         <Route path="/profile" element={<Profile />} />
                     </Route>

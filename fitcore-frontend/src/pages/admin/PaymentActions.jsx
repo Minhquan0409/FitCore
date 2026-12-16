@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from 'react-bootstrap';
+import { Link } from 'react-router';
 import { http, parseError } from '../../api/client';
 import ConfirmModal from '../../components/ConfirmModal';
 import FormField from '../../components/FormField';
@@ -42,6 +43,9 @@ export default function PaymentActions({ payment, onDone }) {
 
     return (
         <span className="d-inline-flex flex-wrap gap-2">
+            {payment.has_receipt && (
+                <Link className="btn btn-sm btn-outline-secondary text-nowrap" to={`/payments/${payment.id}/receipt`} aria-label={`Phiếu thu ${payment.code}`}>Phiếu thu</Link>
+            )}
             {payment.can_confirm && (
                 <Button size="sm" variant="outline-success" onClick={() => setConfirming(true)} aria-label={`Xác nhận ${payment.code}`}>Xác nhận</Button>
             )}

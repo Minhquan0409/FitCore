@@ -48,6 +48,7 @@ class PaymentResource extends JsonResource
                 'by' => $this->when($isAdmin, fn () => $log->user?->name),
                 'reason' => $this->when($isAdmin, fn () => $log->changes['reason'] ?? null),
             ] : null,
+            'has_receipt' => $this->hasReceipt(),
             'can_refund' => $this->when($isAdmin, fn () => $this->isRefundableFor($this->subscription)),
             'can_confirm' => $this->when($isAdmin, fn () => $this->status === PaymentStatus::Pending
                 && app(PaymentFactory::class)->make($this->method)->isManual()),

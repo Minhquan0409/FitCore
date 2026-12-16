@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\MyPurchaseController;
 use App\Http\Controllers\Api\MyWorkoutItemController;
 use App\Http\Controllers\Api\MyWorkoutPlanController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PaymentReceiptController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\PtSessionController;
 use App\Http\Controllers\Api\Staff\ClassSessionBookingController;
@@ -69,6 +70,9 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
 
     // Buổi học hôm nay của mọi vai trò; phạm vi theo vai trò nằm trong controller.
     Route::get('/class-sessions/today', TodayClassSessionController::class)->middleware('role:admin,trainer,member')->name('class-sessions.today');
+
+    // Phiếu thu; Policy giới hạn hội viên ở giao dịch của mình.
+    Route::get('/payments/{payment}/receipt', PaymentReceiptController::class)->middleware('role:admin,member')->name('payments.receipt');
 
     // Thông báo của chính người đăng nhập, mọi vai trò.
     Route::prefix('notifications')->name('notifications.')->group(function () {

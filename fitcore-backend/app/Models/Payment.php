@@ -53,6 +53,12 @@ class Payment extends Model
         return $this->morphOne(ActivityLog::class, 'subject')->latestOfMany();
     }
 
+    /** Chỉ giao dịch đã thu tiền mới có phiếu thu, kể cả khi sau đó đã hoàn. */
+    public function hasReceipt(): bool
+    {
+        return in_array($this->status, [PaymentStatus::Paid, PaymentStatus::Refunded], true);
+    }
+
     /** Chỉ hoàn toàn phần giao dịch đã thu; gói đã dùng hết thời hạn thì chỉ hoàn khoản thu thừa. */
     public function isRefundableFor(Subscription $subscription): bool
     {
