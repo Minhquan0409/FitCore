@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Container, Nav, Navbar } from 'react-bootstrap';
 import { Link, NavLink, Outlet } from 'react-router';
 import Brand from '../components/Brand';
+import ChatWidget from '../components/chat/ChatWidget';
 import NotificationBell from '../components/NotificationBell';
 import UserMenu from '../components/UserMenu';
 import useSiteTheme from '../hooks/useSiteTheme';
@@ -56,6 +57,8 @@ export default function MemberLayout({ title }) {
                     <span className="small text-secondary">Train smarter. Live stronger.</span>
                 </Container>
             </footer>
+
+            <ChatWidget />
         </div>
     );
 }

@@ -21,6 +21,7 @@ class Member extends Model
             'gender' => Gender::class,
             'date_of_birth' => 'date',
             'joined_at' => 'date',
+            'ai_consent_at' => 'datetime',
         ];
     }
 
@@ -77,5 +78,10 @@ class Member extends Model
     public function classBookings(): HasMany
     {
         return $this->hasMany(ClassBooking::class);
+    }
+
+    public function chatTurns(): HasMany
+    {
+        return $this->hasMany(ChatTurn::class);
     }
 }

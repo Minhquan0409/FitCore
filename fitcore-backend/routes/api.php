@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\MetaController;
 use App\Http\Controllers\Api\MyAttendanceController;
+use App\Http\Controllers\Api\MyChatController;
 use App\Http\Controllers\Api\MyClassBookingController;
 use App\Http\Controllers\Api\MyClassSessionController;
 use App\Http\Controllers\Api\MyDashboardController;
@@ -88,6 +89,15 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
 
     Route::prefix('my')->name('my.')->middleware('role:member')->group(function () {
         Route::get('/dashboard', MyDashboardController::class)->name('dashboard');
+        // Trợ lý chat. Câu hỏi nhanh lấy thẳng từ database; câu hỏi tự do (messages) gọi dịch vụ AI,
+        // cần hội viên đồng ý trước và còn hạn mức (ChatLimiter).
+        Route::get('/chat/status', [MyChatController::class, 'status'])->name('chat.status');
+        Route::get('/chat/quick-actions', [MyChatController::class, 'quickActions'])->name('chat.quick-actions');
+        Route::post('/chat/quick', [MyChatController::class, 'quick'])->middleware('throttle:60,1,chat-quick')->name('chat.quick');
+        Route::put('/chat/consent', [MyChatController::class, 'giveConsent'])->middleware('throttle:10,1,chat-consent')->name('chat.consent');
+        Route::delete('/chat/consent', [MyChatController::class, 'withdrawConsent'])->middleware('throttle:10,1,chat-consent')->name('chat.consent.withdraw');
+        Route::get('/chat/history', [MyChatController::class, 'history'])->name('chat.history');
+        Route::post('/chat/messages', [MyChatController::class, 'ask'])->middleware('throttle:20,1,chat-ask')->name('chat.ask');
         Route::get('/class-sessions', [MyClassSessionController::class, 'index'])->name('class-sessions.index');
         Route::get('/class-bookings', [MyClassBookingController::class, 'index'])->name('class-bookings.index');
         Route::middleware('throttle:30,1,booking')->group(function () {

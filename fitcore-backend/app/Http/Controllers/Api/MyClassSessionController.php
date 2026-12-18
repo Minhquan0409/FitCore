@@ -2,10 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\BookingStatus;
-use App\Enums\CatalogStatus;
-use App\Enums\ClassSessionStatus;
-use App\Enums\SubscriptionStatus;
 use App\Http\Controllers\Api\Concerns\QueriesClassSessions;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ClassBookingResource;
@@ -13,6 +9,7 @@ use App\Http\Resources\ClassSessionResource;
 use App\Models\ClassBooking;
 use App\Models\ClassSession;
 use App\Services\ClassBookingService;
+use App\Services\MemberClassSchedule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -23,7 +20,7 @@ class MyClassSessionController extends Controller
 {
     use QueriesClassSessions;
 
-    public function __construct(private ClassBookingService $bookings) {}
+    public function __construct(private ClassBookingService $bookings, private MemberClassSchedule $schedule) {}
 
     /** Buổi sắp tới của mọi bộ môn đang áp dụng, kèm việc hội viên đã đặt chưa và có đặt được không. */
     public function index(Request $request): AnonymousResourceCollection
@@ -35,35 +32,12 @@ class MyClassSessionController extends Controller
             'gym_class_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        $sessions = $this->inRange($this->sessionQuery(), $filters)
-            ->where('status', ClassSessionStatus::Scheduled)
-            ->where('starts_at', '>', now())
-            ->whereHas('gymClass', fn ($query) => $query->where('status', CatalogStatus::Active))
-            ->when($filters['gym_class_id'] ?? null, fn ($query, $id) => $query->where('gym_class_id', $id))
-            ->orderBy('starts_at')
+        $sessions = $this->schedule
+            ->upcoming($filters['from'] ?? null, $filters['to'] ?? null, $filters['gym_class_id'] ?? null)
             ->paginate(10)
             ->withQueryString();
 
-        // Hai truy vấn cho cả trang, không truy vấn theo từng buổi.
-        $myBookings = $member->classBookings()
-            ->where('status', BookingStatus::Booked)
-            ->whereIn('class_session_id', $sessions->pluck('id'))
-            ->pluck('id', 'class_session_id');
-        $plans = $member->subscriptions()->whereNotNull('gym_class_id')->where('status', SubscriptionStatus::Active)->get();
-
-        $sessions->getCollection()->each(function (ClassSession $session) use ($myBookings, $plans) {
-            $covered = $plans->contains(fn ($plan) => $plan->gym_class_id === $session->gym_class_id && $plan->isActiveOn($session->starts_at));
-            $reason = match (true) {
-                $myBookings->has($session->id) => 'Bạn đã đặt chỗ buổi này.',
-                $session->booked_count >= $session->capacity => 'Buổi học đã đủ chỗ.',
-                ! $covered => "Cần có gói {$session->gymClass->name} còn hiệu lực vào ngày học.",
-                default => null,
-            };
-
-            $session->setAttribute('my_booking_id', $myBookings->get($session->id));
-            $session->setAttribute('can_book', $reason === null);
-            $session->setAttribute('unavailable_reason', $reason);
-        });
+        $this->schedule->annotate($member, $sessions->getCollection());
 
         return ClassSessionResource::collection($sessions);
     }

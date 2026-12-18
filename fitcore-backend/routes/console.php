@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 // Chạy cùng scheduler: `php artisan schedule:work` khi phát triển, cron `schedule:run` mỗi phút khi triển khai.
 Schedule::command('memberships:notify-expired')->dailyAt('00:10')->withoutOverlapping();
+Schedule::command('chat:purge-history')->dailyAt('03:00')->withoutOverlapping();

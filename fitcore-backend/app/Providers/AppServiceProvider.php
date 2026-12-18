@@ -7,17 +7,24 @@ use App\Models\NutritionPlan;
 use App\Models\User;
 use App\Models\WorkoutPlan;
 use App\Policies\CarePlanPolicy;
+use App\Services\Ai\ChatProvider;
+use App\Services\Ai\Providers\GeminiProvider;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use InvalidArgumentException;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Nhà cung cấp AI của trợ lý chat chọn theo config; test thay bằng bản giả qua container.
+        $this->app->bind(ChatProvider::class, fn () => match (config('ai.chat.provider')) {
+            'gemini' => new GeminiProvider,
+            default => throw new InvalidArgumentException('Nhà cung cấp AI không được hỗ trợ: '.config('ai.chat.provider')),
+        });
     }
 
     public function boot(): void
