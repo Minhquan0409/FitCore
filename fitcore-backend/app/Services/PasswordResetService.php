@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
  */
 class PasswordResetService
 {
-    public function __construct(private SessionRevoker $sessions) {}
+    public function __construct(private SessionRevoker $sessions, private ActivityLogger $activity) {}
 
     public function sendLink(string $email): void
     {
@@ -33,6 +33,7 @@ class PasswordResetService
             function (User $user, string $password) {
                 $user->forceFill(['password' => $password])->save();
                 $this->sessions->revoke($user);
+                $this->activity->record('user.password_reset', $user, actor: $user);
 
                 event(new PasswordReset($user));
             },

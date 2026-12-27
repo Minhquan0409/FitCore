@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
  */
 class PtSessionService
 {
-    public function __construct(private SubscriptionService $subscriptions) {}
+    public function __construct(private SubscriptionService $subscriptions, private ActivityLogger $activity) {}
 
     /**
      * Trừ một buổi vào gói đang hiệu lực hết hạn sớm nhất. Gửi lại cùng khóa không trừ thêm.
@@ -60,7 +60,7 @@ class PtSessionService
                 $this->reject('member', 'Hội viên không còn buổi PT trong gói đang hiệu lực.');
             }
 
-            return PtSessionRecord::create([
+            $record = PtSessionRecord::create([
                 'subscription_id' => $subscription->id,
                 'member_id' => $member->id,
                 'trainer_id' => $trainerId,
@@ -69,6 +69,9 @@ class PtSessionService
                 'idempotency_key' => $idempotencyKey,
                 'recorded_by' => $actor->id,
             ]);
+            $this->activity->record('pt_session.recorded', $record, actor: $actor);
+
+            return $record;
         }, SubscriptionService::ATTEMPTS);
     }
 
@@ -90,6 +93,7 @@ class PtSessionService
             }
 
             $record->forceFill(['voided_at' => now(), 'voided_by' => $actor->id, 'void_reason' => $reason])->save();
+            $this->activity->record('pt_session.voided', $record, ['reason' => $reason], $actor);
 
             return $record;
         }, SubscriptionService::ATTEMPTS);

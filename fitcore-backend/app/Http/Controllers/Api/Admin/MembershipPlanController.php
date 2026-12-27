@@ -9,9 +9,11 @@ use App\Http\Requests\Admin\SaveMembershipPlanRequest;
 use App\Http\Resources\MembershipPlanResource;
 use App\Models\GymClass;
 use App\Models\MembershipPlan;
+use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
@@ -21,6 +23,10 @@ use Illuminate\Validation\Rule;
 class MembershipPlanController extends Controller
 {
     private const PER_PAGE = 10;
+
+    private const TRACKED = ['code', 'name', 'category', 'price', 'duration_days', 'pt_sessions', 'gym_class_id', 'benefits', 'description', 'status'];
+
+    public function __construct(private ActivityLogger $activity) {}
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -70,14 +76,21 @@ class MembershipPlanController extends Controller
 
     public function store(SaveMembershipPlanRequest $request): MembershipPlanResource
     {
-        return new MembershipPlanResource(
-            MembershipPlan::create([...$request->validated(), 'status' => CatalogStatus::Active]),
-        );
+        $plan = DB::transaction(function () use ($request) {
+            $plan = MembershipPlan::create([...$request->validated(), 'status' => CatalogStatus::Active]);
+            $this->activity->record('plan.created', $plan, ['after' => [
+                'name' => $plan->name, 'price' => $plan->price, 'duration_days' => $plan->duration_days, 'pt_sessions' => $plan->pt_sessions,
+            ]]);
+
+            return $plan;
+        });
+
+        return new MembershipPlanResource($plan);
     }
 
     public function update(SaveMembershipPlanRequest $request, MembershipPlan $plan): MembershipPlanResource
     {
-        $plan->update($request->validated());
+        $this->save($plan, $request->validated(), 'plan.updated');
 
         return new MembershipPlanResource($plan);
     }
@@ -91,8 +104,22 @@ class MembershipPlanController extends Controller
             attributes: ['status' => 'trạng thái'],
         );
 
-        $plan->update($data);
+        $this->save($plan, $data, 'plan.status_changed');
 
         return new MembershipPlanResource($plan);
+    }
+
+    /** Lưu và ghi nhật ký; không trường nào đổi thì không ghi. */
+    private function save(MembershipPlan $plan, array $data, string $action): void
+    {
+        DB::transaction(function () use ($plan, $data, $action) {
+            $plan->fill($data);
+            $changes = $this->activity->diff($plan, self::TRACKED);
+            $plan->save();
+
+            if ($changes) {
+                $this->activity->record($action, $plan, $changes);
+            }
+        });
     }
 }

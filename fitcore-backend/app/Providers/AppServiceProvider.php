@@ -35,6 +35,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Báo cáo và thống kê toàn hệ thống chỉ dành cho Admin.
         Gate::define('view-reports', fn (User $user) => $user->hasRole(Role::Admin));
+        // Nhật ký thao tác chứa thông tin cá nhân và IP nên chỉ Admin xem.
+        Gate::define('view-audit-logs', fn (User $user) => $user->hasRole(Role::Admin));
 
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
 

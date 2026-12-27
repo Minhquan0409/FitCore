@@ -6,13 +6,16 @@ use App\Enums\AccountStatus;
 use App\Enums\ClassSessionStatus;
 use App\Enums\Role;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
 class AccountService
 {
-    public function __construct(private SessionRevoker $sessions) {}
+    private const TRACKED = ['name', 'email', 'phone'];
+
+    public function __construct(private SessionRevoker $sessions, private ActivityLogger $activity) {}
 
     /**
      * Vai trò do nơi gọi quyết định, không lấy từ dữ liệu người dùng gửi lên.
@@ -20,10 +23,17 @@ class AccountService
      */
     public function create(array $data, Role $role): User
     {
-        $user = new User($data);
-        $user->forceFill(['role' => $role, 'status' => AccountStatus::Active])->save();
+        return DB::transaction(function () use ($data, $role) {
+            $user = new User($data);
+            $user->forceFill(['role' => $role, 'status' => AccountStatus::Active])->save();
 
-        return $user;
+            // Tự đăng ký thì chưa ai đăng nhập: người thực hiện là chính tài khoản mới.
+            $this->activity->record('user.created', $user, [
+                'after' => ['name' => $user->name, 'email' => $user->email, 'role' => $role->value],
+            ], Auth::user() ?? $user);
+
+            return $user;
+        });
     }
 
     public function update(User $user, array $data): User
@@ -38,6 +48,7 @@ class AccountService
             }
 
             $user->fill($data);
+            $changes = $this->activity->diff($user, self::TRACKED);
 
             if ($password) {
                 $user->password = $password;
@@ -45,8 +56,13 @@ class AccountService
 
             $user->save();
 
+            if ($changes) {
+                $this->activity->record('user.updated', $user, $changes);
+            }
+
             if ($password) {
                 $this->sessions->revoke($user);
+                $this->activity->record('user.password_changed', $user);
             }
 
             return $user;
@@ -59,6 +75,7 @@ class AccountService
             $user->forceFill(['password' => $password])->save();
             Password::deleteToken($user);
             $this->sessions->revoke($user, $keepSessionId);
+            $this->activity->record('user.password_changed', $user, actor: $user);
         });
     }
 
@@ -84,17 +101,35 @@ class AccountService
                 $this->ensureCanDeactivate($user, $activeAdminIds->all());
             }
 
-            $user->forceFill(['status' => $status])->save();
+            $user->forceFill(['status' => $status]);
+            $changes = $this->activity->diff($user, ['status']);
+            $user->save();
+            $this->activity->record($status === AccountStatus::Inactive ? 'user.deactivated' : 'user.activated', $user, $changes);
 
             if ($status === AccountStatus::Inactive) {
                 Password::deleteToken($user);
                 $this->sessions->revoke($user);
                 // Hội viên ngừng hoạt động thì kết thúc phân công, lịch sử vẫn giữ.
-                $user->member?->currentAssignment()->update(['ended_at' => now()]);
+                $this->endAssignmentOf($user);
             }
 
             return $user;
         });
+    }
+
+    private function endAssignmentOf(User $user): void
+    {
+        $assignment = $user->member?->currentAssignment()->with('trainer.user')->first();
+
+        if (! $assignment) {
+            return;
+        }
+
+        $assignment->update(['ended_at' => now()]);
+        $this->activity->record('trainer.unassigned', $user->member, [
+            'before' => ['trainer' => $assignment->trainer->user->name],
+            'reason' => 'Khóa tài khoản hội viên',
+        ]);
     }
 
     private function ensureCanDeactivate(User $user, array $activeAdminIds): void

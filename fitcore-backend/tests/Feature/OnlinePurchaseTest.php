@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\PaymentStatus;
 use App\Enums\SubscriptionStatus;
+use App\Models\ActivityLog;
 use App\Models\Member;
 use App\Models\MembershipPlan;
 use App\Models\Payment;
@@ -106,7 +107,7 @@ class OnlinePurchaseTest extends TestCase
         );
         $this->assertNull($payment->confirmed_by);
         $this->assertTrue($subscription->refresh()->isActiveOn());
-        $this->assertDatabaseCount('activity_logs', 1);
+        $this->assertSame(1, ActivityLog::where('action', 'payment.confirmed')->count());
 
         $this->actingAs(User::factory()->admin()->create());
         $this->getJson(route('api.admin.payments.index', ['method' => $method]))

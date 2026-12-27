@@ -14,7 +14,7 @@ class MemberService
 
     private const PROFILE_FIELDS = ['gender', 'date_of_birth', 'address', 'emergency_contact', 'joined_at'];
 
-    public function __construct(private AccountService $accounts) {}
+    public function __construct(private AccountService $accounts, private ActivityLogger $activity) {}
 
     /** Tài khoản và hồ sơ được tạo cùng nhau: lỗi ở bước nào cũng không để lại dữ liệu dở dang. */
     public function create(array $data): Member
@@ -47,7 +47,13 @@ class MemberService
                 unset($profile['joined_at']);
             }
 
-            $member->update($profile);
+            $member->fill($profile);
+            $changes = $this->activity->diff($member, self::PROFILE_FIELDS);
+            $member->save();
+
+            if ($changes) {
+                $this->activity->record('member.updated', $member, $changes);
+            }
 
             return $member;
         });

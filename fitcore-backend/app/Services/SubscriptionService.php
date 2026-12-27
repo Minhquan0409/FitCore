@@ -27,7 +27,7 @@ class SubscriptionService
     /** Thử lại khi database hủy giao dịch do khóa chéo. */
     public const ATTEMPTS = 3;
 
-    public function __construct(private ClassBookingService $classBookings) {}
+    public function __construct(private ClassBookingService $classBookings, private ActivityLogger $activity) {}
 
     /**
      * Gói mới chờ thanh toán; ngày hiệu lực chỉ được tính khi xác nhận thanh toán.
@@ -68,6 +68,9 @@ class SubscriptionService
                 'created_by' => $actor->id,
             ]);
             $subscription->forceFill(['status' => SubscriptionStatus::Pending])->save();
+            $this->activity->record('subscription.created', $subscription, [
+                'after' => ['price' => $subscription->price, 'duration_days' => $subscription->duration_days],
+            ], $actor);
 
             return $subscription;
         }, self::ATTEMPTS);
@@ -299,6 +302,8 @@ class SubscriptionService
             'reason' => $reason,
             'performed_by' => $actor->id,
         ]);
+
+        $this->activity->record('subscription.'.$action->value, $subscription, ['reason' => $reason], $actor);
     }
 
     private function reject(string $field, string $message): never

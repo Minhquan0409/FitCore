@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\ActivityLogController;
 use App\Http\Controllers\Api\Admin\AttendanceController;
 use App\Http\Controllers\Api\Admin\ClassBookingController;
 use App\Http\Controllers\Api\Admin\ClassSessionController;
@@ -166,6 +167,7 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
         Route::patch('/users/{user}/status', [UserController::class, 'updateStatus'])->name('users.status');
 
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
+        Route::get('/activity-logs', ActivityLogController::class)->name('activity-logs.index');
 
         Route::prefix('reports')->name('reports.')->group(function () {
             Route::get('/revenue', [ReportController::class, 'revenue'])->name('revenue');

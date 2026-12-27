@@ -4,6 +4,7 @@ import HomeGate from './auth/HomeGate';
 import { GuestOnly, RequireAuth, RequireRole } from './auth/RouteGuards';
 import AppLayout from './layouts/AppLayout';
 import Accounts from './pages/admin/Accounts';
+import ActivityLogs from './pages/admin/ActivityLogs';
 import Attendances from './pages/admin/Attendances';
 import ClassSessions from './pages/admin/ClassSessions';
 import GymClasses from './pages/admin/GymClasses';
@@ -50,6 +51,7 @@ const adminPages = [
     { path: '/admin/class-sessions', title: 'Lịch lớp', element: <ClassSessions /> },
     { path: '/admin/reports', title: 'Báo cáo', element: <Reports /> },
     { path: '/admin/accounts', title: 'Tài khoản', element: <Accounts /> },
+    { path: '/admin/activity-logs', title: 'Nhật ký thao tác', element: <ActivityLogs /> },
 ];
 
 export default function App() {

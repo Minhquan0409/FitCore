@@ -14,7 +14,7 @@ class TrainerService
 
     private const PROFILE_FIELDS = ['specialization', 'experience_years', 'bio'];
 
-    public function __construct(private AccountService $accounts) {}
+    public function __construct(private AccountService $accounts, private ActivityLogger $activity) {}
 
     public function create(array $data): Trainer
     {
@@ -38,7 +38,13 @@ class TrainerService
     {
         return DB::transaction(function () use ($trainer, $data) {
             $this->accounts->update($trainer->user, Arr::only($data, self::ACCOUNT_FIELDS));
-            $trainer->update($this->profile($data));
+            $trainer->fill($this->profile($data));
+            $changes = $this->activity->diff($trainer, self::PROFILE_FIELDS);
+            $trainer->save();
+
+            if ($changes) {
+                $this->activity->record('trainer.updated', $trainer, $changes);
+            }
 
             return $trainer;
         });

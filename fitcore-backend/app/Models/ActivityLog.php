@@ -13,6 +13,14 @@ class ActivityLog extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        // Lấy từ request chứ không nhận từ dữ liệu truyền vào; chạy bằng lệnh thì không có IP.
+        static::creating(function (ActivityLog $log) {
+            $log->ip_address = request()->ip();
+        });
+    }
+
     protected function casts(): array
     {
         return [

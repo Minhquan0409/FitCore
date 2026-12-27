@@ -13,6 +13,7 @@ const items = [
     { to: '/admin/reports', label: 'Báo cáo', icon: 'bar-chart-line', roles: ['admin'] },
     { to: '/announcements', label: 'Gửi thông báo', icon: 'megaphone', roles: ['admin', 'trainer'] },
     { to: '/admin/accounts', label: 'Tài khoản', icon: 'person-gear', roles: ['admin'] },
+    { to: '/admin/activity-logs', label: 'Nhật ký thao tác', icon: 'clock-history', roles: ['admin'] },
     { to: '/trainer/members', label: 'Hội viên của tôi', icon: 'people', roles: ['trainer'] },
     { to: '/trainer/schedule', label: 'Lịch dạy', icon: 'calendar-week', roles: ['trainer'] },
     { to: '/my/membership', label: 'Gói tập của tôi', short: 'Gói tập', icon: 'card-checklist', roles: ['member'] },

@@ -11,6 +11,7 @@ use App\Models\Subscription;
 use App\Models\Trainer;
 use App\Models\TrainerAssignment;
 use App\Models\User;
+use App\Services\ActivityLogger;
 use Illuminate\Database\LazyLoadingViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,10 @@ class QueryCountTest extends TestCase
             $session = ClassSession::factory()->create(['trainer_id' => $trainer->id, 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHour()]);
             ClassBooking::factory()->create(['class_session_id' => $session->id, 'member_id' => $member->id]);
             Trainer::factory()->create();
+            $logger = app(ActivityLogger::class);
+            $logger->record('subscription.cancelled', $subscription, ['reason' => 'x'], $this->admin);
+            $logger->record('member.updated', $member, ['after' => ['address' => 'x']], $this->admin);
+            $logger->record('class_session.updated', $session, ['before' => ['trainer_id' => $trainer->id, 'gym_class_id' => $session->gym_class_id]], $this->admin);
         }
     }
 
@@ -62,7 +67,7 @@ class QueryCountTest extends TestCase
             'api.admin.members.index', 'api.admin.trainers.index', 'api.admin.users.index', 'api.admin.payments.index',
             'api.admin.attendances.index', 'api.admin.class-sessions.index', 'api.admin.dashboard',
             'api.admin.reports.revenue', 'api.admin.reports.members', 'api.admin.reports.attendance',
-            'api.admin.reports.trainers', 'api.admin.reports.classes',
+            'api.admin.reports.trainers', 'api.admin.reports.classes', 'api.admin.activity-logs.index',
         ];
 
         $this->seedRows(2);

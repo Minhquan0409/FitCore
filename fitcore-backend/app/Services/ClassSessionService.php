@@ -74,9 +74,10 @@ class ClassSessionService
             $this->validateSchedule($data);
             $this->validateResources($data, $session);
 
-            $before = $session->only(['gym_class_id', 'trainer_id', 'starts_at', 'ends_at', 'room', 'capacity']);
+            $tracked = ['gym_class_id', 'trainer_id', 'starts_at', 'ends_at', 'room', 'capacity'];
+            $before = $session->only($tracked);
             $session->update($data);
-            $session->logs()->create(['user_id' => $actor->id, 'action' => 'class_session.updated', 'changes' => ['before' => $before]]);
+            $session->logs()->create(['user_id' => $actor->id, 'action' => 'class_session.updated', 'changes' => ['before' => $before, 'after' => $session->only($tracked)]]);
 
             return $session;
         }, SubscriptionService::ATTEMPTS);

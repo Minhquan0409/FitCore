@@ -19,6 +19,8 @@ class TrainerAssignmentService
     /** Thử lại khi database hủy giao dịch do khóa chéo. */
     private const ATTEMPTS = 3;
 
+    public function __construct(private ActivityLogger $activity) {}
+
     /** @throws ValidationException */
     public function assign(Member $member, Trainer $trainer, User $actor): TrainerAssignment
     {
@@ -34,7 +36,7 @@ class TrainerAssignmentService
                 $this->reject('Huấn luyện viên đã ngừng hoạt động, không thể phân công.');
             }
 
-            $current = $member->currentAssignment()->first();
+            $current = $member->currentAssignment()->with('trainer.user')->first();
 
             if ($current?->trainer_id === $trainer->id) {
                 $this->reject('Hội viên đang do huấn luyện viên này phụ trách.');
@@ -43,12 +45,19 @@ class TrainerAssignmentService
             $now = now();
             $current?->update(['ended_at' => $now]);
 
-            return TrainerAssignment::create([
+            $assignment = TrainerAssignment::create([
                 'trainer_id' => $trainer->id,
                 'member_id' => $member->id,
                 'assigned_by' => $actor->id,
                 'started_at' => $now,
             ]);
+
+            $this->activity->record('trainer.assigned', $member, [
+                ...($current ? ['before' => ['trainer' => $current->trainer->user->name]] : []),
+                'after' => ['trainer' => $users[$trainer->user_id]->name],
+            ], $actor);
+
+            return $assignment;
         }, self::ATTEMPTS);
     }
 
@@ -58,9 +67,14 @@ class TrainerAssignmentService
         DB::transaction(function () use ($member) {
             $this->lockUsers([$member->user_id]);
 
-            if ($member->currentAssignment()->update(['ended_at' => now()]) === 0) {
+            $current = $member->currentAssignment()->with('trainer.user')->first();
+
+            if (! $current) {
                 $this->reject('Hội viên chưa được phân công huấn luyện viên.');
             }
+
+            $current->update(['ended_at' => now()]);
+            $this->activity->record('trainer.unassigned', $member, ['before' => ['trainer' => $current->trainer->user->name]]);
         }, self::ATTEMPTS);
     }
 
