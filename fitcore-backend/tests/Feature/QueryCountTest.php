@@ -68,6 +68,7 @@ class QueryCountTest extends TestCase
             'api.admin.attendances.index', 'api.admin.class-sessions.index', 'api.admin.dashboard',
             'api.admin.reports.revenue', 'api.admin.reports.members', 'api.admin.reports.attendance',
             'api.admin.reports.trainers', 'api.admin.reports.classes', 'api.admin.activity-logs.index',
+            'api.admin.reports.retention', 'api.admin.reports.retention.at-risk',
         ];
 
         $this->seedRows(2);

@@ -136,6 +136,43 @@ describe('Báo cáo', () => {
         expect(screen.getByRole('cell', { name: 'Yoga' })).toBeInTheDocument();
     });
 
+    it('báo cáo giữ chân hiện tỷ lệ gia hạn và lọc được hội viên có nguy cơ', async () => {
+        const calls = fakeServer({
+            ...base,
+            'get /api/admin/reports/retention': [200, { range, data: {
+                grace_days: 30, due: 20, renewed: 14, rate: 70, pending: 3,
+                series: [{ bucket: '2026-10', due: 20, renewed: 14, rate: 70 }, { bucket: '2026-11', due: 0, renewed: 0, rate: null }],
+                by_category: [
+                    { category: option('gym', 'Gym', 'dark'), due: 20, renewed: 14, rate: 70 },
+                    { category: option('combo', 'Combo'), due: 0, renewed: 0, rate: null },
+                ],
+            } }],
+            'get /api/admin/reports/retention/at-risk': [200, {
+                data: [{
+                    id: 9, member_code: 'HV000009', name: 'Trần Thị Bình', phone: '0901234567', trainer: null,
+                    last_visit: null, end_date: '2026-12-12', reasons: [option('inactive', 'Lâu không đến', 'warning')],
+                }],
+                meta: { current_page: 1, last_page: 1, total: 1 },
+                reasons: [{ value: 'expiring', label: 'Sắp hết hạn' }],
+                thresholds: { inactive_days: 14, expiring_days: 7, grace_days: 30 },
+            }],
+        });
+        const user = userEvent.setup();
+        renderAt('/admin/reports');
+
+        await screen.findByText('2 giao dịch đã thanh toán');
+        await user.click(screen.getByRole('button', { name: 'Giữ chân' }));
+
+        expect(await screen.findByText('14/20 gói đến hạn đã gia hạn')).toBeInTheDocument();
+        expect(screen.getByTestId('report-range')).toHaveTextContent('Gói hết hạn từ 11/11/2026');
+        expect(await screen.findByRole('link', { name: 'Trần Thị Bình' })).toHaveAttribute('href', '/admin/members/9');
+        expect(screen.getByRole('cell', { name: 'Chưa từng' })).toBeInTheDocument();
+        expect(screen.queryByText('Combo')).not.toBeInTheDocument();
+
+        await user.selectOptions(screen.getByLabelText('Lọc theo lý do'), 'expiring');
+        await vi.waitFor(() => expect(calls.at(-1).params).toEqual({ page: 1, reason: 'expiring' }));
+    });
+
     it('chỉ quản trị viên được vào trang báo cáo', async () => {
         fakeServer({ ...base, 'get /api/auth/me': [200, { data: account({ role: memberRole }) }], 'get /api/my/dashboard': [404, {}] });
         renderAt('/admin/reports');

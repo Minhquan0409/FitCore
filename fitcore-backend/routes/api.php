@@ -175,6 +175,8 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
             Route::get('/attendance', [ReportController::class, 'attendance'])->name('attendance');
             Route::get('/trainers', [ReportController::class, 'trainers'])->name('trainers');
             Route::get('/classes', [ReportController::class, 'classes'])->name('classes');
+            Route::get('/retention', [ReportController::class, 'retention'])->name('retention');
+            Route::get('/retention/at-risk', [ReportController::class, 'atRisk'])->name('retention.at-risk');
         });
 
         // Ngừng hoạt động hội viên, huấn luyện viên dùng chung route trạng thái tài khoản ở trên.

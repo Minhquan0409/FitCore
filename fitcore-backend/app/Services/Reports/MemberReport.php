@@ -11,7 +11,7 @@ use App\Models\Subscription;
 /** Thống kê hội viên: quy mô, tăng trưởng theo ngày tham gia, giới tính và tình trạng gói đang dùng. */
 class MemberReport
 {
-    private const EXPIRING_DAYS = 7;
+    public const EXPIRING_DAYS = 7;
 
     public function build(DateRange $range): array
     {

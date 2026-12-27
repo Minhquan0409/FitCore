@@ -51,10 +51,20 @@ class ReportRangeRequest extends FormRequest
 
     public function range(): DateRange
     {
-        $to = $this->filled('to') ? CarbonImmutable::createFromFormat('Y-m-d', $this->input('to')) : CarbonImmutable::today();
-        $from = $this->filled('from') ? CarbonImmutable::createFromFormat('Y-m-d', $this->input('from')) : $to->subDays(self::DEFAULT_DAYS - 1);
+        $to = $this->filled('to') ? CarbonImmutable::createFromFormat('Y-m-d', $this->input('to')) : $this->defaultTo();
+        $from = $this->filled('from') ? CarbonImmutable::createFromFormat('Y-m-d', $this->input('from')) : $to->subDays($this->defaultDays() - 1);
 
         return new DateRange($from, $to);
+    }
+
+    protected function defaultTo(): CarbonImmutable
+    {
+        return CarbonImmutable::today();
+    }
+
+    protected function defaultDays(): int
+    {
+        return self::DEFAULT_DAYS;
     }
 
     public function group(): string

@@ -7,12 +7,14 @@ import { formatDate } from '../../lib/format';
 import AttendanceReport from './reports/AttendanceReport';
 import ClassReport from './reports/ClassReport';
 import MemberReport from './reports/MemberReport';
+import RetentionReport from './reports/RetentionReport';
 import RevenueReport from './reports/RevenueReport';
 import TrainerReport from './reports/TrainerReport';
 
 const tabs = [
     { key: 'revenue', label: 'Doanh thu', Report: RevenueReport, grouped: true },
     { key: 'members', label: 'Hội viên', Report: MemberReport },
+    { key: 'retention', label: 'Giữ chân', Report: RetentionReport, rangeLabel: 'Gói hết hạn' },
     { key: 'attendance', label: 'Điểm danh', Report: AttendanceReport, grouped: true },
     { key: 'trainers', label: 'Huấn luyện viên', Report: TrainerReport },
     { key: 'classes', label: 'Lớp học', Report: ClassReport },
@@ -37,7 +39,7 @@ function ReportView({ tab, params }) {
     return (
         <>
             <p className="text-secondary small" data-testid="report-range">
-                Số liệu từ {formatDate(range.from)} đến {formatDate(range.to)}.
+                {tab.rangeLabel ?? 'Số liệu'} từ {formatDate(range.from)} đến {formatDate(range.to)}.
             </p>
             <tab.Report data={data} />
         </>
