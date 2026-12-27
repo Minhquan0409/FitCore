@@ -10,4 +10,6 @@ return [
     'closes_at' => env('GYM_CLOSES_AT', '22:00'),
     // Hội viên chỉ hủy được chỗ đã đặt trước giờ học ít nhất số giờ này.
     'cancel_before_hours' => (int) env('GYM_CANCEL_BEFORE_HOURS', 2),
+    // Chỉ cho môi trường local: scheduler tự sinh điểm danh demo (lệnh demo:attendance).
+    'demo_attendance' => (bool) env('GYM_DEMO_ATTENDANCE', false),
 ];
