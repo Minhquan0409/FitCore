@@ -181,7 +181,10 @@ class SimulateDemoAttendance extends Command
             ->where(fn ($query) => $query
                 ->where('category', '!=', PlanCategory::Pt)
                 ->orWhere(fn ($query) => $query->withPtBalance()))
-            ->whereHas('member.user', fn ($query) => $query->where('status', AccountStatus::Active))
+            // Hội viên demo "nguy cơ nghỉ tập" phải giữ nguyên là không đến.
+            ->whereHas('member.user', fn ($query) => $query
+                ->where('status', AccountStatus::Active)
+                ->where('email', 'not like', '%'.SimulateDemoHistory::RISK_DOMAIN))
             ->orderBy('member_id')
             ->distinct()
             ->pluck('member_id')
