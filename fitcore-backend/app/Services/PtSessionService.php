@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Enums\Role;
 use App\Models\Member;
 use App\Models\PtSessionRecord;
+use App\Models\Subscription;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -15,10 +17,14 @@ use Illuminate\Validation\ValidationException;
  */
 class PtSessionService
 {
-    public function __construct(private SubscriptionService $subscriptions, private ActivityLogger $activity) {}
+    public function __construct(
+        private SubscriptionService $subscriptions,
+        private ActivityLogger $activity,
+        private PtAppointmentCoverage $appointments,
+    ) {}
 
     /**
-     * Trừ một buổi vào gói đang hiệu lực hết hạn sớm nhất. Gửi lại cùng khóa không trừ thêm.
+     * Ghi trực tiếp một buổi không hẹn trước. Gửi lại cùng khóa không trừ thêm.
      * Huấn luyện viên chỉ ghi được cho hội viên đang được phân công cho mình.
      *
      * @throws ValidationException
@@ -49,30 +55,41 @@ class PtSessionService
                 $this->reject('member', 'Hội viên không còn được phân công cho bạn.');
             }
 
-            $subscription = $member->subscriptions()
-                ->activeOn()
-                ->withPtBalance()
-                ->orderBy('end_date')
-                ->orderBy('id')
-                ->first();
+            $this->ensureNoAppointmentToday($member);
 
-            if (! $subscription) {
-                $this->reject('member', 'Hội viên không còn buổi PT trong gói đang hiệu lực.');
-            }
-
-            $record = PtSessionRecord::create([
-                'subscription_id' => $subscription->id,
-                'member_id' => $member->id,
-                'trainer_id' => $trainerId,
-                'performed_at' => now(),
-                'note' => $note,
-                'idempotency_key' => $idempotencyKey,
-                'recorded_by' => $actor->id,
-            ]);
-            $this->activity->record('pt_session.recorded', $record, actor: $actor);
+            $record = $this->deduct($member, $actor, $idempotencyKey, now(), $trainerId, $note);
+            $this->appointments->releaseUncovered($member, $actor);
 
             return $record;
         }, SubscriptionService::ATTEMPTS);
+    }
+
+    /**
+     * Trừ một buổi vào gói còn hiệu lực ngày $performedAt, hết hạn sớm nhất.
+     * Phải gọi bên trong transaction đã khóa tài khoản hội viên.
+     *
+     * @throws ValidationException
+     */
+    public function deduct(Member $member, User $actor, string $idempotencyKey, CarbonInterface $performedAt, ?int $trainerId, ?string $note): PtSessionRecord
+    {
+        $subscription = $this->packageFor($member, $performedAt);
+
+        if (! $subscription) {
+            $this->reject('member', 'Hội viên không còn buổi PT trong gói đang hiệu lực.');
+        }
+
+        $record = PtSessionRecord::create([
+            'subscription_id' => $subscription->id,
+            'member_id' => $member->id,
+            'trainer_id' => $trainerId,
+            'performed_at' => $performedAt,
+            'note' => $note,
+            'idempotency_key' => $idempotencyKey,
+            'recorded_by' => $actor->id,
+        ]);
+        $this->activity->record('pt_session.recorded', $record, actor: $actor);
+
+        return $record;
     }
 
     /**
@@ -97,6 +114,31 @@ class PtSessionService
 
             return $record;
         }, SubscriptionService::ATTEMPTS);
+    }
+
+    /** Gói mà buổi tập ngày $date sẽ trừ vào: còn hiệu lực, còn buổi, hết hạn sớm nhất. */
+    public function packageFor(Member $member, CarbonInterface $date): ?Subscription
+    {
+        return $member->subscriptions()
+            ->activeOn($date)
+            ->withPtBalance()
+            ->orderBy('end_date')
+            ->orderBy('id')
+            ->first();
+    }
+
+    /** Buổi có hẹn trước phải xác nhận ở lịch hẹn, để một buổi tập không bị trừ hai lần. */
+    private function ensureNoAppointmentToday(Member $member): void
+    {
+        $appointment = $member->ptAppointments()
+            ->scheduled()
+            ->overlapping(today(), today()->addDay())
+            ->orderBy('starts_at')
+            ->first();
+
+        if ($appointment) {
+            $this->reject('member', "Hội viên có lịch PT lúc {$appointment->starts_at->format('H:i')} hôm nay. Hãy bấm Hoàn thành ở lịch đó, hoặc hủy lịch trước.");
+        }
     }
 
     private function reject(string $field, string $message): never

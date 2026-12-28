@@ -10,10 +10,12 @@ use App\Enums\Gender;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PlanCategory;
+use App\Enums\PtAppointmentStatus;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\GymClass;
 use App\Services\Payments\PaymentFactory;
+use App\Services\PtAppointmentService;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -35,6 +37,8 @@ class MetaController extends Controller
             'attendance_states' => $this->options(AttendanceState::cases()),
             'plan_categories' => $this->options(PlanCategory::cases()),
             'class_session_statuses' => $this->options(ClassSessionStatus::cases()),
+            'pt_appointment_statuses' => $this->options(PtAppointmentStatus::cases()),
+            'pt_durations' => PtAppointmentService::DURATIONS,
             // Bộ môn đang áp dụng, cho ô lọc lịch lớp của mọi vai trò.
             'gym_classes' => GymClass::query()->where('status', CatalogStatus::Active)->orderBy('name')->get(['id', 'name'])
                 ->map(fn (GymClass $class) => ['value' => $class->id, 'label' => $class->name])->all(),

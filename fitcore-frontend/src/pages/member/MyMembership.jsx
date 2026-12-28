@@ -5,6 +5,7 @@ import CurrentPackage from '../../components/CurrentPackage';
 import DataTable from '../../components/DataTable';
 import Flash from '../../components/Flash';
 import Pager from '../../components/Pager';
+import MyPtAppointments from '../../components/MyPtAppointments';
 import PtSessions from '../../components/PtSessions';
 import { ErrorState, LoadingState } from '../../components/States';
 import StatusBadge from '../../components/StatusBadge';
@@ -73,6 +74,8 @@ export default function MyMembership() {
             {shop.data && summary && (
                 <PlanShop plans={shop.data.data} renewing={summary.next_type === 'renewal'} blockedReason={blockedReason()} />
             )}
+
+            <MyPtAppointments />
 
             <PtSessions title="Buổi PT của tôi" url="/api/my/pt-sessions" version={flash} />
 

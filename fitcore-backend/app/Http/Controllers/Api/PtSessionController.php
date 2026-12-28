@@ -32,7 +32,7 @@ class PtSessionController extends Controller
         Gate::authorize('record', [PtSessionRecord::class, $member]);
 
         $data = $request->validate([
-            'idempotency_key' => ['required', 'string', 'min:16', 'max:64'],
+            'idempotency_key' => ['required', 'string', 'alpha_dash:ascii', 'min:16', 'max:64'],
             'note' => ['nullable', 'string', 'max:255'],
         ], attributes: ['idempotency_key' => 'mã yêu cầu', 'note' => 'ghi chú']);
 

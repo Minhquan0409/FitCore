@@ -17,6 +17,7 @@ use App\Models\Member;
 use App\Models\MembershipPlan;
 use App\Models\Payment;
 use App\Models\ProgressRecord;
+use App\Models\PtAppointment;
 use App\Models\PtSessionRecord;
 use App\Models\Subscription;
 use App\Models\Trainer;
@@ -81,6 +82,7 @@ class ActivityLogPresenter
             Member::class => ['user'],
             Payment::class => ['member.user'],
             ProgressRecord::class => ['member.user'],
+            PtAppointment::class => ['member.user'],
             PtSessionRecord::class => ['member.user'],
             Subscription::class => ['member.user'],
             Trainer::class => ['user'],
@@ -142,6 +144,7 @@ class ActivityLogPresenter
             $subject instanceof Subscription => "{$subject->plan_name} · {$this->member($subject->member)}",
             $subject instanceof Payment => "{$subject->code} · {$this->member($subject->member)}",
             $subject instanceof Attendance => "Lượt vào {$this->dateTime($subject->checked_in_at)} · {$this->member($subject->member)}",
+            $subject instanceof PtAppointment => "Lịch PT {$this->dateTime($subject->starts_at)} · {$this->member($subject->member)}",
             $subject instanceof PtSessionRecord => "Buổi PT {$this->dateTime($subject->performed_at)} · {$this->member($subject->member)}",
             $subject instanceof ProgressRecord => "Số đo {$subject->recorded_on->format('d/m/Y')} · {$this->member($subject->member)}",
             $subject instanceof ClassSession => $this->session($subject),

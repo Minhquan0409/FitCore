@@ -60,6 +60,10 @@ class ClassBookingService
                 $this->reject('session', 'Bạn đã đặt buổi học khác trùng giờ.');
             }
 
+            if ($member->ptAppointments()->scheduled()->overlapping($session->starts_at, $session->ends_at)->exists()) {
+                $this->reject('session', 'Bạn có lịch PT trùng giờ.');
+            }
+
             if ($session->bookings()->where('status', BookingStatus::Booked)->count() >= $session->capacity) {
                 $this->reject('session', 'Buổi học đã đủ chỗ.');
             }

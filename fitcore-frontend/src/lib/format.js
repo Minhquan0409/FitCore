@@ -47,8 +47,11 @@ export const formatSessionTime = (start, end) => `${formatDate(start.slice(0, 10
 
 const isoDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
 
+/** Hôm nay theo giờ Việt Nam, dạng Y-m-d cho ô lọc ngày. */
+export const todayIso = () => isoDay.format(new Date());
+
 /** Thời điểm ISO có rơi vào ngày hôm nay (giờ Việt Nam) hay không. */
-export const isToday = (value) => value.slice(0, 10) === isoDay.format(new Date());
+export const isToday = (value) => value.slice(0, 10) === todayIso();
 
 /** ISO "2026-12-12T09:00:00+07:00" → "2026-12-12T09:00" cho ô datetime-local. */
 export const toDateTimeInput = (value) => value.slice(0, 16);

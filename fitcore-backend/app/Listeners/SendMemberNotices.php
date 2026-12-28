@@ -8,8 +8,11 @@ use App\Events\ClassSessionCancelled;
 use App\Events\MembershipActivated;
 use App\Events\MembershipExpired;
 use App\Events\PaymentCompleted;
+use App\Events\PtAppointmentCancelled;
+use App\Events\PtAppointmentScheduled;
 use App\Models\ClassSession;
 use App\Models\Member;
+use App\Models\PtAppointment;
 use App\Models\User;
 use App\Notifications\InAppNotification;
 
@@ -79,6 +82,27 @@ class SendMemberNotices
             fn (Member $member) => $this->send($member, 'class.session_cancelled', 'Buổi học bị hủy',
                 "Buổi {$description} đã bị hủy. Lý do: {$event->reason}", '/my/classes'),
         );
+    }
+
+    public function handlePtAppointmentScheduled(PtAppointmentScheduled $event): void
+    {
+        $appointment = $event->appointment->loadMissing('member.user', 'trainer.user');
+
+        $this->send($appointment->member, 'pt.scheduled', 'Đã đặt lịch PT',
+            'Bạn có buổi PT lúc '.$this->describeAppointment($appointment).'.', '/my/membership');
+    }
+
+    public function handlePtAppointmentCancelled(PtAppointmentCancelled $event): void
+    {
+        $appointment = $event->appointment->loadMissing('member.user', 'trainer.user');
+
+        $this->send($appointment->member, 'pt.cancelled', 'Lịch PT bị hủy',
+            'Buổi PT lúc '.$this->describeAppointment($appointment)." đã bị hủy. Lý do: {$appointment->cancel_reason}", '/my/membership');
+    }
+
+    private function describeAppointment(PtAppointment $appointment): string
+    {
+        return sprintf('%s ngày %s với huấn luyện viên %s', $appointment->starts_at->format('H:i'), $appointment->starts_at->format('d/m/Y'), $appointment->trainer->user->name);
     }
 
     private function describe(ClassSession $session): string

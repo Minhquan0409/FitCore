@@ -19,7 +19,7 @@ class TrainerAssignmentService
     /** Thử lại khi database hủy giao dịch do khóa chéo. */
     private const ATTEMPTS = 3;
 
-    public function __construct(private ActivityLogger $activity) {}
+    public function __construct(private ActivityLogger $activity, private PtAppointmentCoverage $appointments) {}
 
     /** @throws ValidationException */
     public function assign(Member $member, Trainer $trainer, User $actor): TrainerAssignment
@@ -44,6 +44,10 @@ class TrainerAssignmentService
 
             $now = now();
             $current?->update(['ended_at' => $now]);
+
+            if ($current) {
+                $this->appointments->releaseUpcoming($member, 'Đổi huấn luyện viên phụ trách.', $actor);
+            }
 
             $assignment = TrainerAssignment::create([
                 'trainer_id' => $trainer->id,
@@ -74,6 +78,7 @@ class TrainerAssignmentService
             }
 
             $current->update(['ended_at' => now()]);
+            $this->appointments->releaseUpcoming($member, 'Kết thúc phân công huấn luyện viên.');
             $this->activity->record('trainer.unassigned', $member, ['before' => ['trainer' => $current->trainer->user->name]]);
         }, self::ATTEMPTS);
     }

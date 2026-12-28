@@ -8,6 +8,7 @@ use App\Enums\ClassSessionStatus;
 use App\Events\ClassSessionCancelled;
 use App\Models\ClassSession;
 use App\Models\GymClass;
+use App\Models\PtAppointment;
 use App\Models\Trainer;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -159,6 +160,10 @@ class ClassSessionService
 
         if ($overlapping()->where('trainer_id', $trainer->id)->lockForUpdate()->exists()) {
             $this->reject('trainer_id', 'Huấn luyện viên đã có buổi học khác trùng giờ.');
+        }
+
+        if (PtAppointment::query()->scheduled()->overlapping($data['starts_at'], $data['ends_at'])->where('trainer_id', $trainer->id)->lockForUpdate()->exists()) {
+            $this->reject('trainer_id', 'Huấn luyện viên đã có lịch PT trùng giờ.');
         }
 
         if (filled($data['room'] ?? null) && $overlapping()->where('room', $data['room'])->lockForUpdate()->exists()) {

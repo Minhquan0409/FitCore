@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\MyDashboardController;
 use App\Http\Controllers\Api\MyMembershipController;
 use App\Http\Controllers\Api\MyNutritionPlanController;
 use App\Http\Controllers\Api\MyProgressController;
+use App\Http\Controllers\Api\MyPtAppointmentController;
 use App\Http\Controllers\Api\MyPtSessionController;
 use App\Http\Controllers\Api\MyPurchaseController;
 use App\Http\Controllers\Api\MyWorkoutItemController;
@@ -39,6 +40,7 @@ use App\Http\Controllers\Api\Staff\ExerciseController;
 use App\Http\Controllers\Api\Staff\MemberController as StaffMemberController;
 use App\Http\Controllers\Api\Staff\NutritionPlanController;
 use App\Http\Controllers\Api\Staff\ProgressController;
+use App\Http\Controllers\Api\Staff\PtAppointmentController;
 use App\Http\Controllers\Api\Staff\WorkoutPlanController;
 use App\Http\Controllers\Api\TodayClassSessionController;
 use App\Http\Controllers\Api\TrainerClassSessionController;
@@ -110,6 +112,7 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
         Route::get('/plans', [MyPurchaseController::class, 'plans'])->name('plans');
         Route::get('/attendances', MyAttendanceController::class)->name('attendances');
         Route::get('/pt-sessions', MyPtSessionController::class)->name('pt-sessions');
+        Route::get('/pt-appointments', MyPtAppointmentController::class)->name('pt-appointments');
         Route::get('/workout-plans', MyWorkoutPlanController::class)->name('workout-plans');
         Route::patch('/workout-items/{item}/completion', MyWorkoutItemController::class)->name('workout-items.completion');
         Route::get('/nutrition-plans', MyNutritionPlanController::class)->name('nutrition-plans');
@@ -132,6 +135,13 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
         Route::put('/exercises/{exercise}', [ExerciseController::class, 'update'])->name('exercises.update');
 
         Route::get('/class-sessions/{session}/bookings', [ClassSessionBookingController::class, 'index'])->name('class-sessions.bookings');
+
+        Route::get('/pt-members', [PtAppointmentController::class, 'members'])->name('pt-members');
+        Route::get('/pt-appointments', [PtAppointmentController::class, 'index'])->name('pt-appointments.index');
+        Route::post('/pt-appointments', [PtAppointmentController::class, 'store'])->name('pt-appointments.store');
+        Route::post('/pt-appointments/{appointment}/complete', [PtAppointmentController::class, 'complete'])->name('pt-appointments.complete');
+        Route::post('/pt-appointments/{appointment}/absent', [PtAppointmentController::class, 'absent'])->name('pt-appointments.absent');
+        Route::post('/pt-appointments/{appointment}/cancel', [PtAppointmentController::class, 'cancel'])->name('pt-appointments.cancel');
 
         Route::get('/members/{member}', [StaffMemberController::class, 'show'])->name('members.show');
 

@@ -15,7 +15,11 @@ class AccountService
 {
     private const TRACKED = ['name', 'email', 'phone'];
 
-    public function __construct(private SessionRevoker $sessions, private ActivityLogger $activity) {}
+    public function __construct(
+        private SessionRevoker $sessions,
+        private ActivityLogger $activity,
+        private PtAppointmentCoverage $appointments,
+    ) {}
 
     /**
      * Vai trò do nơi gọi quyết định, không lấy từ dữ liệu người dùng gửi lên.
@@ -126,6 +130,7 @@ class AccountService
         }
 
         $assignment->update(['ended_at' => now()]);
+        $this->appointments->releaseUpcoming($user->member, 'Tài khoản hội viên đã bị khóa.');
         $this->activity->record('trainer.unassigned', $user->member, [
             'before' => ['trainer' => $assignment->trainer->user->name],
             'reason' => 'Khóa tài khoản hội viên',

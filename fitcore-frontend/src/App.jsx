@@ -23,6 +23,7 @@ import Dashboard from './pages/Dashboard';
 import Announcements from './pages/staff/Announcements';
 import Exercises from './pages/staff/Exercises';
 import MemberCare from './pages/staff/MemberCare';
+import PtSchedule from './pages/staff/PtSchedule';
 import TrainerMembers from './pages/trainer/TrainerMembers';
 import TrainerSchedule from './pages/trainer/TrainerSchedule';
 import Checkout from './pages/member/Checkout';
@@ -132,6 +133,11 @@ export default function App() {
                     <Route element={<AppLayout title="Gửi thông báo" />}>
                         <Route element={<RequireRole roles={['admin', 'trainer']} />}>
                             <Route path="/announcements" element={<Announcements />} />
+                        </Route>
+                    </Route>
+                    <Route element={<AppLayout title="Lịch PT" />}>
+                        <Route element={<RequireRole roles={['admin', 'trainer']} />}>
+                            <Route path="/pt-schedule" element={<PtSchedule />} />
                         </Route>
                     </Route>
                     <Route element={<AppLayout title="Bài tập" />}>

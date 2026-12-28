@@ -27,7 +27,11 @@ class SubscriptionService
     /** Thử lại khi database hủy giao dịch do khóa chéo. */
     public const ATTEMPTS = 3;
 
-    public function __construct(private ClassBookingService $classBookings, private ActivityLogger $activity) {}
+    public function __construct(
+        private ClassBookingService $classBookings,
+        private ActivityLogger $activity,
+        private PtAppointmentCoverage $appointments,
+    ) {}
 
     /**
      * Gói mới chờ thanh toán; ngày hiệu lực chỉ được tính khi xác nhận thanh toán.
@@ -137,6 +141,7 @@ class SubscriptionService
         }
 
         $this->classBookings->releaseUncovered($subscription->member, $actor);
+        $this->appointments->releaseUncovered($subscription->member, $actor);
 
         foreach ($subscription->payments()->where('status', PaymentStatus::Pending)->get() as $payment) {
             $payment->forceFill(['status' => PaymentStatus::Cancelled])->save();
@@ -203,6 +208,7 @@ class SubscriptionService
             }
 
             $this->classBookings->releaseUncovered($member, $actor);
+            $this->appointments->releaseUncovered($member, $actor);
 
             return $subscription->refresh();
         }, self::ATTEMPTS);

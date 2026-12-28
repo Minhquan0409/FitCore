@@ -55,6 +55,11 @@ class Member extends Model
         return $this->hasMany(PtSessionRecord::class);
     }
 
+    public function ptAppointments(): HasMany
+    {
+        return $this->hasMany(PtAppointment::class);
+    }
+
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);
