@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Role;
+use App\Events\PtSessionRecorded;
 use App\Models\Member;
 use App\Models\PtSessionRecord;
 use App\Models\Subscription;
@@ -57,6 +58,10 @@ class PtSessionService
 
             $this->ensureNoAppointmentToday($member);
 
+            if ($actor->hasRole(Role::Trainer)) {
+                $this->ensureNoDirectRecordToday($member, $actor);
+            }
+
             $record = $this->deduct($member, $actor, $idempotencyKey, now(), $trainerId, $note);
             $this->appointments->releaseUncovered($member, $actor);
 
@@ -88,6 +93,7 @@ class PtSessionService
             'recorded_by' => $actor->id,
         ]);
         $this->activity->record('pt_session.recorded', $record, actor: $actor);
+        PtSessionRecorded::dispatch($record);
 
         return $record;
     }
@@ -138,6 +144,22 @@ class PtSessionService
 
         if ($appointment) {
             $this->reject('member', "Hội viên có lịch PT lúc {$appointment->starts_at->format('H:i')} hôm nay. Hãy bấm Hoàn thành ở lịch đó, hoặc hủy lịch trước.");
+        }
+    }
+
+    /** Huấn luyện viên tự ghi trực tiếp tối đa một buổi cho mỗi hội viên mỗi ngày (chống ghi khống). */
+    private function ensureNoDirectRecordToday(Member $member, User $actor): void
+    {
+        $recorded = PtSessionRecord::query()
+            ->where('member_id', $member->id)
+            ->where('recorded_by', $actor->id)
+            ->whereNull('voided_at')
+            ->where('idempotency_key', 'not like', 'appointment:%')
+            ->whereBetween('performed_at', [today(), today()->endOfDay()])
+            ->exists();
+
+        if ($recorded) {
+            $this->reject('member', 'Bạn đã ghi một buổi cho hội viên này hôm nay. Nếu cần ghi thêm, hãy nhờ quản trị viên.');
         }
     }
 

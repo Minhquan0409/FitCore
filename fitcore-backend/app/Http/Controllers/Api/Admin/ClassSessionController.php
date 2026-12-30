@@ -63,6 +63,23 @@ class ClassSessionController extends Controller
         return new ClassSessionResource($this->fresh($this->sessions->cancel($session, $data['reason'], $request->user())));
     }
 
+    public function markPay(Request $request, ClassSession $session): ClassSessionResource
+    {
+        Gate::authorize('update', $session);
+
+        $data = $request->validate([
+            'trainer_late' => ['required', 'boolean'],
+            'pay_excluded_reason' => ['nullable', 'string', 'max:255'],
+        ], attributes: ['trainer_late' => 'đến muộn', 'pay_excluded_reason' => 'lý do không tính lương']);
+
+        $session = $this->sessions->markPay($session, [
+            'trainer_late' => (bool) $data['trainer_late'],
+            'pay_excluded_reason' => $data['pay_excluded_reason'] ?? null,
+        ], $request->user());
+
+        return new ClassSessionResource($this->fresh($session));
+    }
+
     private function fresh(ClassSession $session): ClassSession
     {
         return $this->sessionQuery()->findOrFail($session->id);

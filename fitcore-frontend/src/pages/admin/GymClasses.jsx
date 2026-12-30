@@ -13,6 +13,7 @@ import { ErrorState, LoadingState } from '../../components/States';
 import StatusBadge from '../../components/StatusBadge';
 import useFetch from '../../hooks/useFetch';
 import usePagedList from '../../hooks/usePagedList';
+import { formatMoney } from '../../lib/format';
 
 /** Bộ môn (Yoga, Zumba…) dùng cho gói bộ môn và buổi học; chỉ ngừng áp dụng, không xóa. */
 export default function GymClasses() {
@@ -52,13 +53,16 @@ export default function GymClasses() {
                 {!error && list.data && (
                     <>
                         <DataTable
-                            headers={['Tên bộ môn', 'Mô tả', 'Số buổi học', 'Trạng thái', 'Thao tác']}
+                            headers={['Tên bộ môn', 'Mô tả', 'Đơn giá dạy', 'Số buổi học', 'Trạng thái', 'Thao tác']}
                             rows={list.data.data}
                             emptyMessage="Không có bộ môn phù hợp."
                             renderRow={(item) => (
                                 <tr key={item.id}>
                                     <td className="text-nowrap">{item.name}</td>
                                     <td className="fc-pre-line">{item.description ?? '—'}</td>
+                                    <td className="text-nowrap">
+                                        {item.teaching_fee === null ? 'Chưa đặt' : `${formatMoney(item.teaching_fee)} + ${formatMoney(item.on_time_bonus)}`}
+                                    </td>
                                     <td>{item.sessions_count}</td>
                                     <td><StatusBadge status={item.status} /></td>
                                     <td className="text-end text-nowrap">
@@ -75,7 +79,13 @@ export default function GymClasses() {
             {editing !== undefined && (
                 <FormModal
                     title={editing ? 'Sửa bộ môn' : 'Thêm bộ môn'}
-                    initial={{ name: editing?.name ?? '', description: editing?.description ?? '', status: editing?.status.value ?? 'active' }}
+                    initial={{
+                        name: editing?.name ?? '',
+                        description: editing?.description ?? '',
+                        status: editing?.status.value ?? 'active',
+                        teaching_fee: editing?.teaching_fee ?? '',
+                        on_time_bonus: editing?.on_time_bonus ?? '',
+                    }}
                     onSubmit={submit}
                     onClose={() => setEditing(undefined)}
                 >
@@ -83,6 +93,9 @@ export default function GymClasses() {
                         <>
                             <FormField name="name" label="Tên bộ môn" value={values.name} onChange={change} error={errors.name} maxLength={255} />
                             <FormField as="textarea" rows={3} name="description" label="Mô tả" value={values.description} onChange={change} error={errors.description} />
+                            <FormField type="number" min={0} step={1000} name="teaching_fee" label="Tiền dạy mỗi buổi (đ)" value={values.teaching_fee} onChange={change} error={errors.teaching_fee} />
+                            <FormField type="number" min={0} step={1000} name="on_time_bonus" label="Thưởng đúng giờ mỗi buổi (đ)" value={values.on_time_bonus} onChange={change} error={errors.on_time_bonus} />
+                            <p className="small text-secondary">Huấn luyện viên vào lớp muộn quá 5 phút chỉ nhận tiền dạy. Đổi đơn giá không ảnh hưởng buổi đã xếp.</p>
                             {editing && (
                                 <FormField as="select" name="status" label="Trạng thái" value={values.status} onChange={change} error={errors.status}>
                                     {meta.data?.catalog_statuses.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}

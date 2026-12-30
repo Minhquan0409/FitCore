@@ -25,11 +25,13 @@ class SaveGymClassRequest extends FormRequest
             'name' => ['required', 'string', 'max:255', Rule::unique(GymClass::class)->ignore($this->route('gymClass'))],
             'description' => ['nullable', 'string', 'max:1000'],
             'status' => [$this->route('gymClass') ? 'required' : 'prohibited', Rule::enum(CatalogStatus::class)],
+            'teaching_fee' => ['nullable', 'required_with:on_time_bonus', 'integer', 'between:0,100000000'],
+            'on_time_bonus' => ['nullable', 'required_with:teaching_fee', 'integer', 'between:0,100000000'],
         ];
     }
 
     public function attributes(): array
     {
-        return ['name' => 'tên bộ môn', 'description' => 'mô tả', 'status' => 'trạng thái'];
+        return ['name' => 'tên bộ môn', 'description' => 'mô tả', 'status' => 'trạng thái', 'teaching_fee' => 'tiền dạy', 'on_time_bonus' => 'thưởng đúng giờ'];
     }
 }

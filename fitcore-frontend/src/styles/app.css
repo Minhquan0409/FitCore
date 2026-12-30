@@ -133,6 +133,13 @@
 .fc-stat-value { font-size: 2rem; font-weight: 700; line-height: 1.1; }
 .fc-chart { position: relative; height: 16rem; }
 
+/* Bảng chấm công: cột tên đứng yên khi cuộn ngang, Chủ nhật tô đỏ */
+.fc-timesheet th, .fc-timesheet td { text-align: center; padding: .25rem; min-width: 2rem; }
+.fc-timesheet .fc-timesheet-name { position: sticky; left: 0; z-index: 1; min-width: 11rem; text-align: left; }
+.fc-timesheet .fc-sunday { --bs-table-bg: var(--bs-danger-bg-subtle); color: var(--bs-danger-text-emphasis); }
+.fc-timesheet-cell { width: 100%; min-height: 1.75rem; padding: 0; border: 0; border-radius: .375rem; background: transparent; }
+.fc-timesheet-cell:hover { box-shadow: 0 0 0 2px var(--bs-border-color); }
+
 /* Giữ xuống dòng của quyền lợi, giới thiệu do người dùng nhập. */
 .fc-pre-line { white-space: pre-line; }
 

@@ -29,6 +29,7 @@ export default function ClassSessions() {
     const [editing, setEditing] = useState(undefined);
     const [cancelling, setCancelling] = useState(null);
     const [viewing, setViewing] = useState(null);
+    const [marking, setMarking] = useState(null);
     // Đổi khóa để khung "hôm nay" tải lại sau khi lịch hoặc chỗ đặt thay đổi.
     const [version, setVersion] = useState(0);
     const reload = () => {
@@ -46,6 +47,13 @@ export default function ClassSessions() {
         await http.post(`/api/admin/class-sessions/${cancelling.id}/cancel`, { reason });
         setFlash({ variant: 'success', message: 'Đã hủy buổi học. Hội viên đã đặt chỗ được thông báo.' });
         setCancelling(null);
+        reload();
+    };
+
+    const markPay = async (values) => {
+        await http.patch(`/api/admin/class-sessions/${marking.id}/pay`, values);
+        setFlash({ variant: 'success', message: 'Đã lưu chấm buổi dạy.' });
+        setMarking(null);
         reload();
     };
 
@@ -91,9 +99,16 @@ export default function ClassSessions() {
                                     <td className="text-nowrap">{session.trainer.name}</td>
                                     <td className="text-nowrap">{session.room ?? '—'}</td>
                                     <td className="text-nowrap">{session.booked_count}/{session.capacity}</td>
-                                    <td><StatusBadge status={session.status} /></td>
+                                    <td>
+                                        <StatusBadge status={session.status} />
+                                        {session.pay?.trainer_late && <div className="small text-danger">HLV đến muộn</div>}
+                                        {session.pay?.excluded_reason && <div className="small text-danger">Không tính lương</div>}
+                                    </td>
                                     <td className="text-end text-nowrap">
                                         <Button size="sm" variant="outline-primary" onClick={() => setViewing(session)} aria-label={`Đặt chỗ ${session.gym_class.name} ${formatSessionTime(session.starts_at, session.ends_at)}`}>Đặt chỗ</Button>
+                                        {session.pay?.markable && (
+                                            <Button size="sm" className="ms-2" variant="outline-secondary" onClick={() => setMarking(session)} aria-label={`Chấm dạy ${session.gym_class.name} ${formatSessionTime(session.starts_at, session.ends_at)}`}>Chấm dạy</Button>
+                                        )}
                                         {session.open && (
                                             <>
                                                 <Button size="sm" className="ms-2" variant="outline-secondary" onClick={() => setEditing(session)} aria-label={`Sửa buổi ${session.gym_class.name} ${formatSessionTime(session.starts_at, session.ends_at)}`}>Sửa</Button>
@@ -120,6 +135,29 @@ export default function ClassSessions() {
                                 {cancelling.booked_count > 0 && ` ${cancelling.booked_count} hội viên đã đặt chỗ sẽ bị hủy chỗ và nhận thông báo kèm lý do.`}
                             </p>
                             <FormField name="reason" label="Lý do" value={values.reason} onChange={change} error={errors.reason} maxLength={255} />
+                        </>
+                    )}
+                </FormModal>
+            )}
+
+            {marking && (
+                <FormModal
+                    title="Chấm buổi dạy"
+                    initial={{ trainer_late: marking.pay.trainer_late, pay_excluded_reason: marking.pay.excluded_reason ?? '' }}
+                    onSubmit={markPay}
+                    onClose={() => setMarking(null)}
+                >
+                    {({ values, change, errors, setValues }) => (
+                        <>
+                            <p>{marking.gym_class.name} ({formatSessionTime(marking.starts_at, marking.ends_at)}) · {marking.trainer.name}</p>
+                            <Form.Check
+                                className="mb-3"
+                                id="trainer_late"
+                                label="Huấn luyện viên vào lớp muộn quá 5 phút (mất thưởng đúng giờ)"
+                                checked={values.trainer_late}
+                                onChange={(event) => setValues((current) => ({ ...current, trainer_late: event.target.checked }))}
+                            />
+                            <FormField name="pay_excluded_reason" label="Lý do không tính lương (để trống nếu buổi có dạy)" value={values.pay_excluded_reason} onChange={change} error={errors.pay_excluded_reason} maxLength={255} />
                         </>
                     )}
                 </FormModal>

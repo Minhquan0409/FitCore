@@ -7,6 +7,7 @@ use App\Enums\CatalogStatus;
 use App\Enums\Gender;
 use App\Enums\PlanCategory;
 use App\Enums\Role;
+use App\Enums\TrainerAttendanceStatus;
 use App\Events\ClassBookingCancelled;
 use App\Models\ActivityLog;
 use App\Models\Attendance;
@@ -16,6 +17,8 @@ use App\Models\GymClass;
 use App\Models\Member;
 use App\Models\MembershipPlan;
 use App\Models\Payment;
+use App\Models\Payroll;
+use App\Models\PayrollItem;
 use App\Models\ProgressRecord;
 use App\Models\PtAppointment;
 use App\Models\PtSessionRecord;
@@ -47,6 +50,12 @@ class ActivityLogPresenter
         'chest_cm' => 'Vòng ngực (cm)', 'waist_cm' => 'Vòng eo (cm)', 'hip_cm' => 'Vòng hông (cm)',
         'training_result' => 'Kết quả tập', 'note' => 'Ghi chú', 'checked_out_at' => 'Giờ ra',
         'audience' => 'Người nhận', 'recipients' => 'Số người nhận', 'title' => 'Tiêu đề',
+        'work_days' => 'Ngày công', 'late_days' => 'Ngày muộn', 'absent_days' => 'Ngày vắng', 'standard_days' => 'Ngày công chuẩn',
+        'base_salary' => 'Lương cơ bản', 'allowance' => 'Phụ cấp', 'pt_rate' => 'Đơn giá buổi PT',
+        'attendance_bonus' => 'Thưởng chuyên cần', 'late_deduction' => 'Giảm mỗi ngày muộn',
+        'teaching_fee' => 'Tiền dạy', 'on_time_bonus' => 'Thưởng đúng giờ', 'trainer_late' => 'Đến muộn',
+        'pay_excluded_reason' => 'Lý do không tính lương',
+        'work_status' => 'Chấm công', 'work_date' => 'Ngày', 'marked' => 'Số người',
     ];
 
     private const AUDIENCES = [
@@ -80,6 +89,7 @@ class ActivityLogPresenter
             ClassBooking::class => ['member.user', 'session.gymClass'],
             ClassSession::class => ['gymClass'],
             Member::class => ['user'],
+            PayrollItem::class => ['payroll', 'trainer.user'],
             Payment::class => ['member.user'],
             ProgressRecord::class => ['member.user'],
             PtAppointment::class => ['member.user'],
@@ -141,6 +151,9 @@ class ActivityLogPresenter
             $subject instanceof Member => $this->member($subject),
             $subject instanceof Trainer => "{$subject->trainer_code} · {$subject->user->name}",
             $subject instanceof MembershipPlan => $subject->name,
+            $subject instanceof GymClass => $subject->name,
+            $subject instanceof Payroll => "Bảng lương {$subject->label()}",
+            $subject instanceof PayrollItem => "Bảng lương {$subject->payroll->label()} · {$subject->trainer->trainer_code} · {$subject->trainer->user->name}",
             $subject instanceof Subscription => "{$subject->plan_name} · {$this->member($subject->member)}",
             $subject instanceof Payment => "{$subject->code} · {$this->member($subject->member)}",
             $subject instanceof Attendance => "Lượt vào {$this->dateTime($subject->checked_in_at)} · {$this->member($subject->member)}",
@@ -207,7 +220,9 @@ class ActivityLogPresenter
             'audience' => self::AUDIENCES[$value] ?? $value,
             'trainer_id' => $this->trainers->get($value) ?? "#{$value}",
             'gym_class_id' => $this->classes->get($value) ?? "#{$value}",
-            'price' => number_format((float) $value, 0, ',', '.').' đ',
+            'price', 'base_salary', 'allowance', 'pt_rate', 'attendance_bonus', 'late_deduction', 'teaching_fee', 'on_time_bonus' => number_format((float) $value, 0, ',', '.').' đ',
+            'trainer_late' => $value ? 'Có' : 'Không',
+            'work_status' => TrainerAttendanceStatus::tryFrom($value)?->label() ?? $value,
             default => $this->text((string) $value),
         };
     }

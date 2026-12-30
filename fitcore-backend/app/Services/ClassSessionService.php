@@ -25,6 +25,8 @@ class ClassSessionService
     /** Trường mà buổi đã có người đặt không được đổi, vì sẽ làm sai điều kiện đặt chỗ của họ. */
     private const LOCKED_WITH_BOOKINGS = ['gym_class_id', 'trainer_id', 'starts_at', 'ends_at'];
 
+    public function __construct(private ActivityLogger $activity) {}
+
     /**
      * @param  array{gym_class_id: int, trainer_id: int, starts_at: CarbonInterface, ends_at: CarbonInterface, room: ?string, capacity: int}  $data
      *
@@ -108,6 +110,38 @@ class ClassSessionService
             $session->logs()->create(['user_id' => $actor->id, 'action' => 'class_session.cancelled', 'changes' => ['reason' => $reason]]);
 
             ClassSessionCancelled::dispatch($session, $bookings->pluck('member_id')->all(), $reason);
+
+            return $session;
+        }, SubscriptionService::ATTEMPTS);
+    }
+
+    /**
+     * Đánh dấu huấn luyện viên đến muộn hoặc buổi không được tính lương. Chỉ buổi đã bắt đầu, chưa hủy
+     * và chưa nằm trong bảng lương đã duyệt.
+     *
+     * @param  array{trainer_late: bool, pay_excluded_reason: ?string}  $data
+     *
+     * @throws ValidationException
+     */
+    public function markPay(ClassSession $session, array $data, User $actor): ClassSession
+    {
+        return DB::transaction(function () use ($session, $data, $actor) {
+            $session = ClassSession::query()->lockForUpdate()->findOrFail($session->id);
+
+            if ($session->status !== ClassSessionStatus::Scheduled || $session->starts_at->isFuture()) {
+                $this->reject('session', 'Chỉ chấm được buổi đã bắt đầu và không bị hủy.');
+            }
+
+            if ($session->payroll_id !== null) {
+                $this->reject('session', 'Buổi này đã nằm trong bảng lương đã duyệt.');
+            }
+
+            $session->forceFill($data);
+
+            if ($changes = $this->activity->diff($session, ['trainer_late', 'pay_excluded_reason'])) {
+                $session->save();
+                $this->activity->record('class_session.pay_marked', $session, $changes, $actor);
+            }
 
             return $session;
         }, SubscriptionService::ATTEMPTS);

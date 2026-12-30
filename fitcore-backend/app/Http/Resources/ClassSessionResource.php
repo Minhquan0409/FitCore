@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\ClassSessionStatus;
+use App\Enums\Role;
 use App\Http\Resources\Concerns\FormatsEnum;
 use App\Models\ClassSession;
 use Illuminate\Http\Request;
@@ -31,6 +33,15 @@ class ClassSessionResource extends JsonResource
             'status' => $this->option($this->status),
             // Admin được sửa và hủy khi buổi còn mở.
             'open' => $this->isOpen(),
+            // Tiền và chấm công buổi dạy chỉ Admin thấy.
+            'pay' => $this->when((bool) $request->user()?->hasRole(Role::Admin), fn () => [
+                'teaching_fee' => $this->teaching_fee,
+                'on_time_bonus' => $this->on_time_bonus,
+                'trainer_late' => (bool) $this->trainer_late,
+                'excluded_reason' => $this->pay_excluded_reason,
+                'locked' => $this->payroll_id !== null,
+                'markable' => $this->payroll_id === null && $this->status === ClassSessionStatus::Scheduled && ! $this->starts_at->isFuture(),
+            ]),
             'my_booking_id' => $this->when($this->resource->offsetExists('can_book'), fn () => $this->my_booking_id),
             'can_book' => $this->when($this->resource->offsetExists('can_book'), fn () => $this->can_book),
             'unavailable_reason' => $this->when($this->resource->offsetExists('can_book'), fn () => $this->unavailable_reason),

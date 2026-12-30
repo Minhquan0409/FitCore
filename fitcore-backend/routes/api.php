@@ -9,8 +9,11 @@ use App\Http\Controllers\Api\Admin\GymClassController;
 use App\Http\Controllers\Api\Admin\MemberController;
 use App\Http\Controllers\Api\Admin\MembershipPlanController;
 use App\Http\Controllers\Api\Admin\PaymentController;
+use App\Http\Controllers\Api\Admin\PayrollController;
+use App\Http\Controllers\Api\Admin\PayrollSettingController;
 use App\Http\Controllers\Api\Admin\ReportController;
 use App\Http\Controllers\Api\Admin\SubscriptionController;
+use App\Http\Controllers\Api\Admin\TrainerAttendanceController;
 use App\Http\Controllers\Api\Admin\TrainerController;
 use App\Http\Controllers\Api\Admin\UserController;
 use App\Http\Controllers\Api\AnnouncementController;
@@ -47,6 +50,7 @@ use App\Http\Controllers\Api\TrainerClassSessionController;
 use App\Http\Controllers\Api\TrainerDashboardController;
 use App\Http\Controllers\Api\TrainerMemberController;
 use App\Http\Controllers\Api\TrainerMemberOptionsController;
+use App\Http\Controllers\Api\TrainerPayslipController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/meta', MetaController::class)->name('api.meta');
@@ -168,6 +172,8 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
         Route::get('/class-sessions', TrainerClassSessionController::class)->name('class-sessions.index');
         Route::get('/members/{member}/pt-sessions', [PtSessionController::class, 'index'])->name('members.pt-sessions.index');
         Route::post('/members/{member}/pt-sessions', [PtSessionController::class, 'store'])->name('members.pt-sessions.store');
+        Route::get('/payslips', [TrainerPayslipController::class, 'index'])->name('payslips.index');
+        Route::get('/payslips/{payroll}', [TrainerPayslipController::class, 'show'])->whereNumber('payroll')->name('payslips.show');
     });
 
     Route::prefix('admin')->name('admin.')->middleware('role:admin')->group(function () {
@@ -233,7 +239,22 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
         Route::post('/class-sessions', [ClassSessionController::class, 'store'])->name('class-sessions.store');
         Route::put('/class-sessions/{session}', [ClassSessionController::class, 'update'])->name('class-sessions.update');
         Route::post('/class-sessions/{session}/cancel', [ClassSessionController::class, 'cancel'])->name('class-sessions.cancel');
+        Route::patch('/class-sessions/{session}/pay', [ClassSessionController::class, 'markPay'])->name('class-sessions.pay');
         Route::post('/class-bookings/{booking}/cancel', [ClassBookingController::class, 'cancel'])->name('class-bookings.cancel');
+
+        Route::get('/trainer-attendances', [TrainerAttendanceController::class, 'index'])->name('trainer-attendances.index');
+        Route::post('/trainer-attendances/mark-day', [TrainerAttendanceController::class, 'markDay'])->name('trainer-attendances.mark-day');
+        Route::put('/trainer-attendances/{trainer}', [TrainerAttendanceController::class, 'save'])->name('trainer-attendances.save');
+        Route::get('/payroll-settings', [PayrollSettingController::class, 'show'])->name('payroll-settings.show');
+        Route::put('/payroll-settings', [PayrollSettingController::class, 'update'])->name('payroll-settings.update');
+        Route::prefix('payrolls')->name('payrolls.')->group(function () {
+            Route::get('/', [PayrollController::class, 'index'])->name('index');
+            Route::post('/', [PayrollController::class, 'store'])->name('store');
+            Route::get('/{payroll}', [PayrollController::class, 'show'])->name('show');
+            Route::patch('/{payroll}', [PayrollController::class, 'update'])->name('update');
+            Route::get('/{payroll}/items/{trainer}', [PayrollController::class, 'lines'])->name('items.lines');
+            Route::post('/{payroll}/approve', [PayrollController::class, 'approve'])->name('approve');
+        });
         Route::get('/membership-plans', [MembershipPlanController::class, 'index'])->name('plans.index');
         Route::get('/membership-plans/options', [MembershipPlanController::class, 'options'])->name('plans.options');
         Route::post('/membership-plans', [MembershipPlanController::class, 'store'])->name('plans.store');

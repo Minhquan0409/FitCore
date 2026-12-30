@@ -42,10 +42,17 @@ class PlanCatalogSeeder extends Seeder
                 'category' => $category,
                 'duration_days' => $days,
                 'pt_sessions' => $sessions,
-                'gym_class_id' => isset($plan[7]) ? GymClass::firstOrCreate(['name' => $plan[7]])->id : null,
+                'gym_class_id' => isset($plan[7]) ? $this->gymClass($plan[7])->id : null,
                 'price' => $price,
                 'benefits' => $benefits,
             ]);
         }
+    }
+
+    private function gymClass(string $name): GymClass
+    {
+        [$fee, $bonus] = config('payroll.class_rates')[$name] ?? [null, null];
+
+        return GymClass::firstOrCreate(['name' => $name], ['teaching_fee' => $fee, 'on_time_bonus' => $bonus]);
     }
 }

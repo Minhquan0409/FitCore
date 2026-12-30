@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveGymClassRequest;
 use App\Http\Resources\GymClassResource;
 use App\Models\GymClass;
+use App\Services\PayrollSettings;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
@@ -35,14 +36,17 @@ class GymClassController extends Controller
             ->withQueryString());
     }
 
-    public function store(SaveGymClassRequest $request): GymClassResource
+    public function store(SaveGymClassRequest $request, PayrollSettings $payroll): GymClassResource
     {
-        return new GymClassResource(GymClass::create([...$request->validated(), 'status' => CatalogStatus::Active]));
+        $gymClass = new GymClass([...$request->validated(), 'status' => CatalogStatus::Active]);
+        $payroll->saveClass($gymClass, $request->user());
+
+        return new GymClassResource($gymClass);
     }
 
-    public function update(SaveGymClassRequest $request, GymClass $gymClass): GymClassResource
+    public function update(SaveGymClassRequest $request, GymClass $gymClass, PayrollSettings $payroll): GymClassResource
     {
-        $gymClass->update($request->validated());
+        $payroll->saveClass($gymClass->fill($request->validated()), $request->user());
 
         return new GymClassResource($gymClass);
     }

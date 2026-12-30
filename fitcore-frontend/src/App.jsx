@@ -10,9 +10,12 @@ import ClassSessions from './pages/admin/ClassSessions';
 import GymClasses from './pages/admin/GymClasses';
 import MemberDetail from './pages/admin/MemberDetail';
 import Members from './pages/admin/Members';
+import PayrollDetail from './pages/admin/PayrollDetail';
 import Payments from './pages/admin/Payments';
+import Payrolls from './pages/admin/Payrolls';
 import Plans from './pages/admin/Plans';
 import Reports from './pages/admin/Reports';
+import TrainerAttendance from './pages/admin/TrainerAttendance';
 import TrainerDetail from './pages/admin/TrainerDetail';
 import Trainers from './pages/admin/Trainers';
 import ForgotPassword from './pages/auth/ForgotPassword';
@@ -24,6 +27,7 @@ import Announcements from './pages/staff/Announcements';
 import Exercises from './pages/staff/Exercises';
 import MemberCare from './pages/staff/MemberCare';
 import PtSchedule from './pages/staff/PtSchedule';
+import MyPayslips from './pages/trainer/MyPayslips';
 import TrainerMembers from './pages/trainer/TrainerMembers';
 import TrainerSchedule from './pages/trainer/TrainerSchedule';
 import Checkout from './pages/member/Checkout';
@@ -47,6 +51,9 @@ const adminPages = [
     { path: '/admin/trainers/:id', title: 'Chi tiết huấn luyện viên', element: <TrainerDetail /> },
     { path: '/admin/plans', title: 'Gói tập', element: <Plans /> },
     { path: '/admin/payments', title: 'Thanh toán', element: <Payments /> },
+    { path: '/admin/trainer-attendance', title: 'Chấm công', element: <TrainerAttendance /> },
+    { path: '/admin/payrolls', title: 'Bảng lương', element: <Payrolls /> },
+    { path: '/admin/payrolls/:id', title: 'Bảng lương', element: <PayrollDetail /> },
     { path: '/admin/attendances', title: 'Điểm danh', element: <Attendances /> },
     { path: '/admin/classes', title: 'Bộ môn', element: <GymClasses /> },
     { path: '/admin/class-sessions', title: 'Lịch lớp', element: <ClassSessions /> },
@@ -125,6 +132,11 @@ export default function App() {
                     <Route element={<AppLayout title="Lịch dạy" />}>
                         <Route element={<RequireRole roles={['trainer']} />}>
                             <Route path="/trainer/schedule" element={<TrainerSchedule />} />
+                        </Route>
+                    </Route>
+                    <Route element={<AppLayout title="Lương của tôi" />}>
+                        <Route element={<RequireRole roles={['trainer']} />}>
+                            <Route path="/trainer/payslips" element={<MyPayslips />} />
                         </Route>
                     </Route>
                     <Route element={<AppLayout title="Thông báo" />}>

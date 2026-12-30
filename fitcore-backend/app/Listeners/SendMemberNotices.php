@@ -10,6 +10,7 @@ use App\Events\MembershipExpired;
 use App\Events\PaymentCompleted;
 use App\Events\PtAppointmentCancelled;
 use App\Events\PtAppointmentScheduled;
+use App\Events\PtSessionRecorded;
 use App\Models\ClassSession;
 use App\Models\Member;
 use App\Models\PtAppointment;
@@ -98,6 +99,17 @@ class SendMemberNotices
 
         $this->send($appointment->member, 'pt.cancelled', 'Lịch PT bị hủy',
             'Buổi PT lúc '.$this->describeAppointment($appointment)." đã bị hủy. Lý do: {$appointment->cancel_reason}", '/my/membership');
+    }
+
+    public function handlePtSessionRecorded(PtSessionRecorded $event): void
+    {
+        $record = $event->record->loadMissing('member.user', 'trainer.user', 'subscription');
+        $trainer = $record->trainer ? ' với huấn luyện viên '.$record->trainer->user->name : '';
+
+        $this->send($record->member, 'pt.deducted', 'Đã trừ 1 buổi PT',
+            sprintf('Buổi tập lúc %s ngày %s%s đã được trừ vào %s. Nếu bạn không tập buổi này, hãy báo quầy lễ tân.',
+                $record->performed_at->format('H:i'), $record->performed_at->format('d/m/Y'), $trainer, $record->subscription->plan_name),
+            '/my/membership');
     }
 
     private function describeAppointment(PtAppointment $appointment): string

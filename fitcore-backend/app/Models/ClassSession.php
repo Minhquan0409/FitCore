@@ -23,7 +23,22 @@ class ClassSession extends Model
             'ends_at' => 'datetime',
             'capacity' => 'integer',
             'status' => ClassSessionStatus::class,
+            'teaching_fee' => 'integer',
+            'on_time_bonus' => 'integer',
+            'trainer_late' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Chụp đơn giá của bộ môn vào buổi học, để mọi cách tạo buổi đều có giá.
+        static::saving(function (ClassSession $session) {
+            if (! $session->exists ? $session->teaching_fee === null : $session->isDirty('gym_class_id')) {
+                $class = GymClass::query()->find($session->gym_class_id);
+                $session->teaching_fee = $class?->teaching_fee;
+                $session->on_time_bonus = $class?->on_time_bonus;
+            }
+        });
     }
 
     public function gymClass(): BelongsTo

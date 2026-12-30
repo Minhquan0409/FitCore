@@ -14,6 +14,7 @@ final class ActivityCatalog
         'attendance' => 'Điểm danh',
         'training' => 'Buổi PT và số đo',
         'class' => 'Lớp học',
+        'payroll' => 'Lương',
         'announcement' => 'Thông báo',
     ];
 
@@ -54,6 +55,14 @@ final class ActivityCatalog
         'class_session.cancelled' => ['class', 'Hủy buổi học'],
         'class_booking.created' => ['class', 'Đặt chỗ'],
         'class_booking.cancelled' => ['class', 'Hủy chỗ'],
+        'class_session.pay_marked' => ['payroll', 'Chấm buổi dạy'],
+        'gym_class.rate_changed' => ['payroll', 'Đổi đơn giá bộ môn'],
+        'payroll.settings_updated' => ['payroll', 'Đổi tham số lương'],
+        'payroll.created' => ['payroll', 'Lập bảng lương'],
+        'payroll.updated' => ['payroll', 'Sửa bảng lương'],
+        'payroll.approved' => ['payroll', 'Duyệt bảng lương'],
+        'trainer_attendance.saved' => ['payroll', 'Chấm công huấn luyện viên'],
+        'trainer_attendance.day_marked' => ['payroll', 'Chấm công cả ngày'],
         'announcement.sent' => ['announcement', 'Gửi thông báo'],
     ];
 

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'description', 'status'])]
+#[Fillable(['name', 'description', 'status', 'teaching_fee', 'on_time_bonus'])]
 class GymClass extends Model
 {
     use HasFactory;
@@ -17,6 +17,8 @@ class GymClass extends Model
     {
         return [
             'status' => CatalogStatus::class,
+            'teaching_fee' => 'integer',
+            'on_time_bonus' => 'integer',
         ];
     }
 

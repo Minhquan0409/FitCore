@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\PayrollSettings;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,16 @@ class PtSessionRecord extends Model
         return [
             'performed_at' => 'datetime',
             'voided_at' => 'datetime',
+            'commission_amount' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Hoa hồng chốt theo đơn giá tại lúc trừ buổi.
+        static::creating(function (PtSessionRecord $record) {
+            $record->commission_amount ??= app(PayrollSettings::class)->ptRate();
+        });
     }
 
     public function subscription(): BelongsTo

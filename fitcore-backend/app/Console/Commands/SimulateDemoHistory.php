@@ -12,6 +12,7 @@ use App\Models\Attendance;
 use App\Models\Member;
 use App\Models\MembershipPlan;
 use App\Models\Payment;
+use App\Models\PtSessionRecord;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\MemberService;
@@ -270,6 +271,14 @@ class SimulateDemoHistory extends Command
 
     private function remove(): int
     {
+        $demo = Payment::query()->where('idempotency_key', 'like', self::MARK.'%')->pluck('subscription_id');
+
+        if (PtSessionRecord::query()->whereIn('subscription_id', $demo)->exists()) {
+            $this->error('Gói demo đã có buổi PT. Hãy chạy demo:payroll --remove cho các tháng đã sinh (hoặc demo:pt --remove) trước.');
+
+            return self::FAILURE;
+        }
+
         [$packages, $atRisk] = DB::transaction(function () {
             $marked = Payment::query()->where('idempotency_key', 'like', self::MARK.'%');
             $ids = (clone $marked)->pluck('subscription_id');
