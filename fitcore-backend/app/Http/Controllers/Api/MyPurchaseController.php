@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\CatalogStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\PlanCategory;
 use App\Enums\SubscriptionStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Concerns\FormatsEnum;
@@ -31,9 +32,10 @@ class MyPurchaseController extends Controller
     use FormatsEnum;
 
     /** Gói đang bán và các cách thanh toán đang mở. */
-    public function plans(PaymentFactory $methods): JsonResponse
+    public function plans(Request $request, PaymentFactory $methods, SubscriptionService $subscriptions): JsonResponse
     {
         $bank = config('payments.bank');
+        $comboStart = $subscriptions->nextStartDate($this->member($request)->id, PlanCategory::Combo, null);
 
         return response()->json([
             'data' => MembershipPlanResource::collection(
@@ -43,6 +45,8 @@ class MyPurchaseController extends Controller
                 'online' => config('payments.simulation') ? array_map($this->option(...), $methods->onlineMethods()) : [],
                 'bank_transfer' => collect($bank)->every(fn ($value) => filled($value)) ? $bank : null,
             ],
+            // Combo phải chờ gói Gym/Combo hiện tại hết hạn; null nghĩa là dùng được ngay.
+            'combo_starts_on' => $comboStart->isAfter(today()) ? $comboStart->toDateString() : null,
         ]);
     }
 

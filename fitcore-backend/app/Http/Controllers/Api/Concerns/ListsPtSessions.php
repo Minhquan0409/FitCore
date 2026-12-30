@@ -10,7 +10,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 /** Số buổi còn lại và lịch sử buổi PT của một hội viên. */
 trait ListsPtSessions
 {
-    private const PT_RELATIONS = ['subscription', 'trainer.user', 'recorder', 'voider'];
+    private const PT_RELATIONS = ['subscription', 'trainer.user', 'recorder', 'voider', 'appointment'];
 
     private function ptHistory(Member $member): AnonymousResourceCollection
     {

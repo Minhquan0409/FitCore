@@ -31,7 +31,7 @@ class DemoPtScheduleTest extends TestCase
         $this->admin = User::factory()->admin()->create();
         $this->seed(PlanCatalogSeeder::class);
 
-        $plan = MembershipPlan::query()->where('code', 'PT10')->sole();
+        $plan = MembershipPlan::query()->where('code', 'PT30')->sole();
         $trainers = Trainer::factory()->count(4)->create();
 
         foreach (range(0, 19) as $i) {

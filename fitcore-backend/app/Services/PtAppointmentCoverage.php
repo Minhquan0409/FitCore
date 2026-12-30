@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\PtAppointmentStatus;
+use App\Enums\PtScheduleStatus;
 use App\Enums\SubscriptionStatus;
 use App\Events\PtAppointmentCancelled;
 use App\Models\Member;
@@ -71,6 +72,10 @@ class PtAppointmentCoverage
     /** Đổi hoặc kết thúc phân công: hủy mọi lịch tương lai; lịch đã qua giờ giữ lại để Admin xác nhận. */
     public function releaseUpcoming(Member $member, string $reason, ?User $actor = null): void
     {
+        // Lịch cố định gắn với huấn luyện viên cũ nên kết thúc theo.
+        $member->ptSchedules()->where('status', PtScheduleStatus::Approved)->update(['status' => PtScheduleStatus::Ended]);
+        $member->ptSchedules()->where('status', PtScheduleStatus::Pending)->update(['status' => PtScheduleStatus::Rejected, 'reject_reason' => $reason]);
+
         $member->ptAppointments()
             ->scheduled()
             ->where('starts_at', '>', now())
@@ -80,7 +85,7 @@ class PtAppointmentCoverage
     }
 
     /** Một cách hủy duy nhất: đổi trạng thái, ghi nhật ký, báo hội viên. */
-    public function cancel(PtAppointment $appointment, string $reason, ?User $actor = null): void
+    public function cancel(PtAppointment $appointment, string $reason, ?User $actor = null, bool $notify = true): void
     {
         $appointment->forceFill([
             'status' => PtAppointmentStatus::Cancelled,
@@ -90,6 +95,6 @@ class PtAppointmentCoverage
         ])->save();
         $this->activity->record('pt_appointment.cancelled', $appointment, ['reason' => $reason], $actor);
 
-        PtAppointmentCancelled::dispatch($appointment);
+        PtAppointmentCancelled::dispatch($appointment, $notify);
     }
 }

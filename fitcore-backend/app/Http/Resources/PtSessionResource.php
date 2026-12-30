@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Cần nạp sẵn subscription, trainer.user, recorder, voider. Ghi chú, người ghi và lý do hoàn
+ * Cần nạp sẵn subscription, trainer.user, recorder, voider, appointment. Ghi chú, người ghi và lý do hoàn
  * không trả cho hội viên.
  *
  * @mixin PtSessionRecord
@@ -24,6 +24,8 @@ class PtSessionResource extends JsonResource
             'performed_at' => $this->performed_at->toIso8601String(),
             'plan_name' => $this->subscription->plan_name,
             'trainer_name' => $this->trainer?->user->name,
+            // Trừ do vắng hoặc báo nghỉ trễ, không phải buổi đã tập.
+            'missed' => $this->isMissed(),
             'note' => $this->when($staff, fn () => $this->note),
             'recorded_by' => $this->when($staff, fn () => $this->recorder->name),
             'voided' => $this->voided_at ? [

@@ -39,6 +39,8 @@ class PayrollTest extends TestCase
 
         $this->travelTo(Carbon::parse('2026-11-01 08:00:00'));
         $this->seed(PlanCatalogSeeder::class);
+        // Đơn giá riêng của kịch bản, để đổi mặc định không làm lệch các con số bên dưới.
+        config(['payroll.defaults.pt_rate' => 100_000]);
 
         $this->admin = User::factory()->admin()->create();
         $this->trainer = Trainer::factory()->create();

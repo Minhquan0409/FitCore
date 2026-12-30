@@ -38,6 +38,8 @@ class PtAppointmentTest extends TestCase
 
         $this->travelTo(Carbon::parse('2026-12-10 08:00:00'));
         $this->seed(PlanCatalogSeeder::class);
+        // Gói ít buổi để kịch bản dùng hết buổi gọn; gói thật trong danh mục nhiều buổi hơn.
+        MembershipPlan::where('code', 'PT15')->update(['pt_sessions' => 5]);
 
         $this->admin = User::factory()->admin()->create();
         $this->member = Member::factory()->create();
@@ -51,7 +53,7 @@ class PtAppointmentTest extends TestCase
         app(TrainerAssignmentService::class)->assign($member, $trainer, $this->admin);
     }
 
-    private function buy(string $code = 'PT05', ?Member $member = null): Subscription
+    private function buy(string $code = 'PT15', ?Member $member = null): Subscription
     {
         $this->actingAs($this->admin);
         $plan = MembershipPlan::where('code', $code)->firstOrFail();
@@ -125,7 +127,7 @@ class PtAppointmentTest extends TestCase
         $this->assertSame(0, $package->ptUsed());
     }
 
-    public function test_absence_and_cancellation_keep_the_session(): void
+    public function test_absence_takes_the_session_while_cancellation_keeps_it(): void
     {
         $package = $this->buy();
         $absent = $this->schedule()->json('data.id');
@@ -138,8 +140,8 @@ class PtAppointmentTest extends TestCase
         $this->act('absent', $absent)->assertOk()->assertJsonPath('data.status.value', 'absent');
         $this->act('complete', $absent)->assertJsonValidationErrors('appointment');
 
-        $this->assertSame(0, $package->ptUsed());
-        $this->assertDatabaseCount('pt_session_records', 0);
+        $this->assertSame(1, $package->ptUsed());
+        $this->assertDatabaseCount('pt_session_records', 1);
     }
 
     public function test_appointments_never_exceed_the_remaining_sessions_or_the_package_period(): void
@@ -168,7 +170,7 @@ class PtAppointmentTest extends TestCase
         $this->schedule(minutes: 75)->assertJsonValidationErrors('duration_minutes');
 
         $unassigned = Member::factory()->create();
-        $this->buy('PT05', $unassigned);
+        $this->buy('PT15', $unassigned);
         $this->schedule(member: $unassigned)->assertJsonValidationErrors(['member_id' => 'chưa được phân công']);
     }
 
@@ -177,7 +179,7 @@ class PtAppointmentTest extends TestCase
         $this->buy();
         $other = Member::factory()->create();
         $this->assign($other, $this->trainer);
-        $this->buy('PT05', $other);
+        $this->buy('PT15', $other);
         $this->schedule('2026-12-11T09:00')->assertCreated();
 
         $this->schedule('2026-12-11T09:30', $other)->assertJsonValidationErrors(['starts_at' => 'Huấn luyện viên đã có lịch PT']);
@@ -284,7 +286,7 @@ class PtAppointmentTest extends TestCase
         $stranger = Member::factory()->create();
         $other = Trainer::factory()->create();
         $this->assign($stranger, $other);
-        $this->buy('PT10', $stranger);
+        $this->buy('PT30', $stranger);
         $theirs = $this->schedule('2026-12-11T09:00', $stranger)->json('data.id');
 
         $this->actingAs($this->trainer->user);

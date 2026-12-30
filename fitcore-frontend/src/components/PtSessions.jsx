@@ -13,6 +13,7 @@ import { ErrorState, LoadingState } from './States';
 import StatusBadge from './StatusBadge';
 
 const DONE = { label: 'Đã tập', color: 'success' };
+const MISSED = { label: 'Vắng, đã trừ', color: 'danger' };
 const VOIDED = { label: 'Đã hoàn lại', color: 'secondary' };
 
 /**
@@ -65,7 +66,7 @@ export default function PtSessions({ title = 'Buổi tập PT', url, recordUrl, 
                                 <td className="text-nowrap">{record.plan_name}</td>
                                 <td className="text-nowrap">{record.trainer_name ?? '—'}</td>
                                 <td>
-                                    <StatusBadge status={record.voided ? VOIDED : DONE} />
+                                    <StatusBadge status={record.voided ? VOIDED : record.missed ? MISSED : DONE} />
                                     {record.note && <div className="small text-secondary">{record.note}</div>}
                                     {record.voided?.reason && <div className="small text-secondary">{record.voided.by}: {record.voided.reason}</div>}
                                 </td>

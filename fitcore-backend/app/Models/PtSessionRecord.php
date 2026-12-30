@@ -2,10 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\PtAppointmentStatus;
 use App\Services\PayrollSettings;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['subscription_id', 'member_id', 'trainer_id', 'performed_at', 'note', 'idempotency_key', 'recorded_by'])]
 class PtSessionRecord extends Model
@@ -25,6 +29,25 @@ class PtSessionRecord extends Model
         static::creating(function (PtSessionRecord $record) {
             $record->commission_amount ??= app(PayrollSettings::class)->ptRate();
         });
+    }
+
+    /** Lịch hẹn đã sinh ra buổi này, nếu có. */
+    public function appointment(): HasOne
+    {
+        return $this->hasOne(PtAppointment::class, 'pt_session_record_id');
+    }
+
+    /** Buổi bị trừ do hội viên vắng hoặc báo nghỉ trễ, không phải buổi đã tập. */
+    public function isMissed(): bool
+    {
+        return $this->appointment?->status === PtAppointmentStatus::Absent;
+    }
+
+    /** Chỉ các buổi đã dạy thật. */
+    #[Scope]
+    protected function attended(Builder $query): void
+    {
+        $query->whereDoesntHave('appointment', fn (Builder $query) => $query->where('status', PtAppointmentStatus::Absent));
     }
 
     public function subscription(): BelongsTo

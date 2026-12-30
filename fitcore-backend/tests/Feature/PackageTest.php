@@ -97,13 +97,13 @@ class PackageTest extends TestCase
 
         $this->assertDatabaseCount('membership_plans', 15);
         $this->assertSame('650000.00', $this->plan('GYM01')->price);
-        $this->assertSame([5, 30, 'combo'], [$this->plan('COMBO01')->pt_sessions, $this->plan('COMBO01')->duration_days, $this->plan('COMBO01')->category->value]);
+        $this->assertSame([15, 45, 'combo'], [$this->plan('COMBO01')->pt_sessions, $this->plan('COMBO01')->duration_days, $this->plan('COMBO01')->category->value]);
         $this->assertSame('Zumba', $this->plan('ZUMBA01')->gymClass->name);
 
         $this->getJson(route('api.admin.plans.options'))
             ->assertJsonPath('data.0.code', 'GYM01')
-            ->assertJsonPath('data.4.code', 'PT05')
-            ->assertJsonPath('data.4.pt_sessions', 5);
+            ->assertJsonPath('data.4.code', 'PT15')
+            ->assertJsonPath('data.4.pt_sessions', 15);
         $this->getJson(route('api.admin.plans.index', ['category' => 'class']))->assertJsonPath('meta.total', 3);
         $this->getJson(route('api.admin.plans.index', ['search' => 'COMBO']))->assertJsonPath('meta.total', 4);
         $this->getJson(route('api.admin.gym-classes.options'))->assertJsonCount(3, 'data');
@@ -142,10 +142,10 @@ class PackageTest extends TestCase
     public function test_pt_and_class_packages_run_beside_the_gym_while_the_same_group_chains(): void
     {
         $gym = $this->buy('GYM01');
-        $pt = $this->buy('PT05');
+        $pt = $this->buy('PT15');
         $yoga = $this->buy('YOGA01');
         $zumba = $this->buy('ZUMBA01');
-        $morePt = $this->buy('PT10');
+        $morePt = $this->buy('PT30');
 
         $this->assertSame(['2026-12-10', '2027-01-08'], $this->period($gym));
         $this->assertSame(['2026-12-10', '2027-01-23'], $this->period($pt));
@@ -167,45 +167,136 @@ class PackageTest extends TestCase
         $this->getJson(route('api.admin.members.subscriptions.index', $this->member))->assertJsonCount(5, 'summary.active');
     }
 
+    public function test_a_new_pt_package_starts_now_and_extends_the_remaining_sessions(): void
+    {
+        $first = $this->buy('PT15');
+        $second = $this->buy('PT30');
+        $third = $this->buy('PT15');
+
+        $this->assertSame(['2026-12-10', '2027-01-23'], $this->period($first));
+        $this->assertSame(['2026-12-10', '2027-04-23'], $this->period($second));
+        $this->assertSame(['2026-12-10', '2027-06-07'], $this->period($third));
+        $this->record()->assertCreated()->assertJsonPath('data.plan_name', 'PT 15 buổi');
+        $this->assertSame(1, $first->ptUsed());
+    }
+
+    public function test_a_used_up_package_does_not_extend_the_next_one(): void
+    {
+        $this->buy('PT15');
+
+        foreach (range(1, 15) as $i) {
+            $this->record()->assertCreated();
+        }
+
+        $this->assertSame(['2026-12-10', '2027-01-23'], $this->period($this->buy('PT15')));
+    }
+
+    public function test_sessions_left_in_a_running_combo_extend_pt_but_a_waiting_combo_does_not(): void
+    {
+        $this->buy('COMBO02');
+        $this->buy('COMBO01');
+
+        // COMBO02 đang chạy đến 09/03; COMBO01 xếp sau chưa bắt đầu nên không tính.
+        $this->assertSame(['2026-12-10', '2027-04-23'], $this->period($this->buy('PT15')));
+    }
+
+    public function test_cancelling_a_package_withdraws_the_days_it_gave_to_later_pt_packages(): void
+    {
+        $first = $this->buy('PT15');
+        $second = $this->buy('PT30');
+        $third = $this->buy('PT15');
+
+        // Đã qua 10 ngày: gói đầu còn 35 ngày chưa dùng.
+        $this->travelTo(Carbon::parse('2026-12-20 09:00:00'));
+        $this->cancelPackage($first);
+
+        $this->assertSame(['2026-12-10', '2027-03-19'], $this->period($second->refresh()));
+        $this->assertSame(['2026-12-10', '2027-05-03'], $this->period($third->refresh()));
+    }
+
+    public function test_cancelling_a_suspended_package_counts_unused_days_from_the_suspension(): void
+    {
+        $first = $this->buy('PT15');
+        $second = $this->buy('PT30');
+        $this->postJson(route('api.admin.subscriptions.suspend', $first), ['reason' => 'Bận'])->assertOk();
+
+        $this->travelTo(Carbon::parse('2026-12-30 09:00:00'));
+        $this->cancelPackage($first);
+
+        $this->assertSame('2027-03-09', $second->refresh()->end_date->toDateString());
+    }
+
+    public function test_the_receipt_names_the_package_a_pt_term_was_extended_from(): void
+    {
+        $first = $this->buy('PT15');
+        $second = $this->buy('PT15');
+        $receipt = fn (Subscription $subscription) => $this->getJson(route('api.payments.receipt', $subscription->payments()->sole()))->assertOk();
+
+        $receipt($first)->assertJsonPath('data.extended_from', null);
+        $receipt($second)->assertJsonPath('data.extended_from', ['plan_name' => 'PT 15 buổi', 'end_date' => '2027-01-23']);
+
+        // Gói mua sau khi các gói cũ đã hết hạn thì không cộng nối, dù chỉ cách một ngày.
+        $this->travelTo(Carbon::parse('2027-03-10 09:00:00'));
+        $receipt($this->buy('PT15'))->assertJsonPath('data.extended_from', null);
+    }
+
+    public function test_the_shop_tells_when_a_combo_would_start(): void
+    {
+        $this->actingAs($this->member->user)->getJson(route('api.my.plans'))->assertOk()->assertJsonPath('combo_starts_on', null);
+
+        $this->buy('GYM01');
+
+        $this->actingAs($this->member->user)->getJson(route('api.my.plans'))->assertJsonPath('combo_starts_on', '2027-01-09');
+    }
+
+    private function cancelPackage(Subscription $subscription): void
+    {
+        $this->actingAs($this->admin)
+            ->postJson(route('api.admin.subscriptions.cancel', $subscription), ['reason' => 'Đổi ý'])
+            ->assertOk();
+    }
+
     public function test_editing_a_plan_does_not_change_sessions_already_bought(): void
     {
-        $pt = $this->buy('PT05');
-        $this->plan('PT05')->update(['pt_sessions' => 50]);
+        $pt = $this->buy('PT15');
+        $this->plan('PT15')->update(['pt_sessions' => 50]);
 
-        $this->assertSame(5, $pt->refresh()->pt_sessions);
+        $this->assertSame(15, $pt->refresh()->pt_sessions);
     }
 
     public function test_sessions_are_taken_from_the_package_that_expires_first_and_never_overdrawn(): void
     {
         $this->record()->assertJsonValidationErrors(['member' => 'không còn buổi PT']);
 
-        $later = $this->buy('PT10');
-        $sooner = $this->buy('PT05');
+        $later = $this->buy('PT30');
+        $sooner = $this->buy('PT15');
+        // Gói mua trước khi có quy tắc cộng nối: gói mua sau lại hết hạn sớm hơn.
+        $sooner->forceFill(['end_date' => '2027-01-23'])->save();
 
-        foreach (range(1, 5) as $i) {
-            $this->record()->assertCreated()->assertJsonPath('data.plan_name', 'PT 5 buổi');
+        foreach (range(1, 15) as $i) {
+            $this->record()->assertCreated()->assertJsonPath('data.plan_name', 'PT 15 buổi');
         }
 
-        $this->record()->assertCreated()->assertJsonPath('data.plan_name', 'PT 10 buổi');
-        $this->assertSame([5, 1], [$sooner->ptUsed(), $later->ptUsed()]);
+        $this->record()->assertCreated()->assertJsonPath('data.plan_name', 'PT 30 buổi');
+        $this->assertSame([15, 1], [$sooner->ptUsed(), $later->ptUsed()]);
 
         $this->getJson(route('api.admin.members.pt-sessions.index', $this->member))
             ->assertOk()
-            ->assertJsonPath('balance.remaining', 9)
+            ->assertJsonPath('balance.remaining', 29)
             ->assertJsonPath('balance.packages.0.remaining', 0)
-            ->assertJsonPath('meta.total', 6);
+            ->assertJsonPath('meta.total', 16);
 
-        foreach (range(1, 9) as $i) {
+        foreach (range(1, 29) as $i) {
             $this->record()->assertCreated();
         }
 
         $this->record()->assertJsonValidationErrors('member');
-        $this->assertDatabaseCount('pt_session_records', 15);
+        $this->assertDatabaseCount('pt_session_records', 45);
     }
 
     public function test_repeating_a_request_takes_one_session(): void
     {
-        $this->buy('PT05');
+        $this->buy('PT15');
         $first = $this->record(key: 'same-pt-request-0001')->assertCreated()->json('data.id');
 
         $this->record(key: 'same-pt-request-0001')->assertOk()->assertJsonPath('data.id', $first);
@@ -217,7 +308,7 @@ class PackageTest extends TestCase
 
     public function test_expired_unpaid_suspended_and_cancelled_packages_give_no_sessions(): void
     {
-        $this->postJson(route('api.admin.members.subscriptions.store', $this->member), ['membership_plan_id' => $this->plan('PT05')->id])->assertCreated();
+        $this->postJson(route('api.admin.members.subscriptions.store', $this->member), ['membership_plan_id' => $this->plan('PT15')->id])->assertCreated();
         $this->record()->assertJsonValidationErrors('member');
 
         $pending = Subscription::sole();
@@ -232,7 +323,7 @@ class PackageTest extends TestCase
 
     public function test_only_the_admin_restores_a_session_and_the_trail_is_kept(): void
     {
-        $pt = $this->buy('PT05');
+        $pt = $this->buy('PT15');
         $trainer = $this->assignedTrainer();
         $id = $this->record()->json('data.id');
 
@@ -253,22 +344,22 @@ class PackageTest extends TestCase
 
     public function test_a_trainer_records_only_for_assigned_members(): void
     {
-        $this->buy('PT05');
+        $this->buy('PT15');
         $trainer = $this->assignedTrainer();
         $stranger = Member::factory()->create();
-        $this->buy('PT05', $stranger);
+        $this->buy('PT15', $stranger);
 
         $this->actingAs($trainer);
         $this->getJson(route('api.trainer.members.index'))
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $this->member->id)
-            ->assertJsonPath('data.0.pt_remaining', 5);
+            ->assertJsonPath('data.0.pt_remaining', 15);
         $this->record(route: 'api.trainer.members.pt-sessions.store')
             ->assertCreated()
             ->assertJsonPath('data.trainer_name', $trainer->name)
             ->assertJsonMissingPath('data.can_void');
-        $this->getJson(route('api.trainer.members.pt-sessions.index', $this->member))->assertJsonPath('balance.remaining', 4);
+        $this->getJson(route('api.trainer.members.pt-sessions.index', $this->member))->assertJsonPath('balance.remaining', 14);
 
         $this->record($stranger, route: 'api.trainer.members.pt-sessions.store')->assertForbidden();
         $this->getJson(route('api.trainer.members.pt-sessions.index', $stranger))->assertForbidden();
@@ -281,12 +372,12 @@ class PackageTest extends TestCase
 
     public function test_a_member_sees_their_sessions_without_internal_details(): void
     {
-        $this->buy('PT05');
+        $this->buy('PT15');
         $this->postJson(route('api.admin.members.pt-sessions.store', $this->member), ['idempotency_key' => 'noted-session-key-1', 'note' => 'Nội bộ'])->assertCreated();
 
         $this->actingAs($this->member->user)->getJson(route('api.my.pt-sessions'))
             ->assertOk()
-            ->assertJsonPath('balance.remaining', 4)
+            ->assertJsonPath('balance.remaining', 14)
             ->assertJsonMissingPath('data.0.note')
             ->assertJsonMissingPath('data.0.recorded_by');
         $this->record()->assertForbidden();
@@ -296,11 +387,11 @@ class PackageTest extends TestCase
 
     public function test_a_pt_only_package_allows_entry_while_sessions_remain(): void
     {
-        $this->buy('PT05');
+        $this->buy('PT15');
         $attendanceId = $this->checkIn()->assertCreated()->json('data.id');
         $this->postJson(route('api.admin.attendances.check-out', $attendanceId))->assertOk();
 
-        foreach (range(1, 5) as $i) {
+        foreach (range(1, 15) as $i) {
             $this->record()->assertCreated();
         }
 
@@ -319,7 +410,7 @@ class PackageTest extends TestCase
         $other = Member::factory()->create();
         $this->buy('COMBO01', $other);
 
-        foreach (range(1, 5) as $i) {
+        foreach (range(1, 15) as $i) {
             $this->record($other)->assertCreated();
         }
 

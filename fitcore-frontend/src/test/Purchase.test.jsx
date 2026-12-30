@@ -114,6 +114,14 @@ describe('Hội viên tự mua gói', () => {
         expect(posts(calls).filter((call) => call.key === 'post /api/my/subscriptions')).toHaveLength(1);
     });
 
+    it('mua Combo khi còn gói Gym thì báo ngày Combo bắt đầu', async () => {
+        const combo = { ...plan, category: option('combo', 'Combo'), pt_sessions: 15 };
+        fakeServer({ ...base(), 'get /api/my/plans': [200, { data: [combo], methods: { online: gateways, bank_transfer: bank }, combo_starts_on: '2027-01-09' }] });
+        renderAt('/my/checkout?plan=5');
+
+        expect(await screen.findByText(/Combo này bắt đầu từ 09\/01\/2027/)).toBeInTheDocument();
+    });
+
     it('đặt gói để thanh toán sau', async () => {
         const calls = fakeServer(ordering());
         const user = userEvent.setup();

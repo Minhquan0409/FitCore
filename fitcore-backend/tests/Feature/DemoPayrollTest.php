@@ -33,7 +33,7 @@ class DemoPayrollTest extends TestCase
         $member = Member::factory()->create();
         app(TrainerAssignmentService::class)->assign($member, $trainers[0], $admin);
 
-        $plan = MembershipPlan::where('code', 'PT10')->firstOrFail();
+        $plan = MembershipPlan::where('code', 'PT30')->firstOrFail();
         (new Subscription)->forceFill([
             'member_id' => $member->id, 'membership_plan_id' => $plan->id, 'plan_name' => $plan->name, 'category' => $plan->category,
             'pt_sessions' => 10, 'price' => $plan->price, 'duration_days' => $plan->duration_days, 'type' => 'new',

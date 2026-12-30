@@ -289,6 +289,10 @@ class SimulateDemoHistory extends Command
 
             foreach ($users as $user) {
                 $user->member?->attendances()->delete();
+                // Admin có thể đã nhắn thử cho hội viên demo.
+                $conversation = $user->member?->conversation()->first();
+                $conversation?->messages()->delete();
+                $conversation?->delete();
                 $user->member?->delete();
                 $user->delete();
             }

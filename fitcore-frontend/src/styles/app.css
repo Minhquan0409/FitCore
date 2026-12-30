@@ -143,6 +143,12 @@
 /* Giữ xuống dòng của quyền lợi, giới thiệu do người dùng nhập. */
 .fc-pre-line { white-space: pre-line; }
 
+/* ---- Chat hỗ trợ ---- */
+.fc-thread { height: min(55vh, 32rem); overflow-y: auto; }
+.fc-msg { max-width: min(80%, 34rem); padding: .5rem .75rem; border-radius: 1rem; background: var(--bs-secondary-bg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.fc-msg.is-own { background: var(--fc-accent); color: var(--fc-dark); }
+.fc-conversations { --bs-list-group-active-bg: var(--fc-accent); --bs-list-group-active-color: var(--fc-dark); --bs-list-group-active-border-color: var(--fc-accent); }
+
 /* ---- Trang thanh toán ---- */
 .fc-step {
     display: inline-flex;

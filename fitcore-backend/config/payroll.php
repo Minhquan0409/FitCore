@@ -5,7 +5,7 @@ return [
     'defaults' => [
         'base_salary' => 7_000_000,
         'allowance' => 500_000,
-        'pt_rate' => 100_000,
+        'pt_rate' => 40_000,
         'attendance_bonus' => 300_000,
         'late_deduction' => 50_000,
     ],

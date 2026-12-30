@@ -152,14 +152,11 @@ describe('Buổi PT', () => {
             'get /api/my/subscriptions': pageOf([], { summary: { active: [], suspended: null, pending: null, next_type: 'new' } }),
             'get /api/my/payments': pageOf([]),
             'get /api/my/plans': [200, { data: [plan(1, 'Gym 1 tháng', gym, null), plan(2, 'PT 5 buổi', pt, 5)], methods: { online: [], bank_transfer: null } }],
-            'get /api/my/pt-sessions': sessions([], 5),
         });
         renderAt('/my/membership');
 
         const group = await screen.findByRole('region', { name: 'Gói PT' });
         expect(within(group).getByText('45 ngày · 5 buổi PT')).toBeInTheDocument();
         expect(within(group).queryByText('Gym 1 tháng')).not.toBeInTheDocument();
-        expect(await screen.findByTestId('pt-remaining')).toHaveTextContent('5 buổi');
-        expect(screen.queryByRole('button', { name: 'Ghi nhận buổi tập' })).not.toBeInTheDocument();
     });
 });

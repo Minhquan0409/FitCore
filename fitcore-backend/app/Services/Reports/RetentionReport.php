@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class RetentionReport
 {
-    /** Gói PT là số dư buổi tập, không nối tiếp theo thời gian nên không tính gia hạn. */
+    /** Gói PT tính theo số buổi nên không xét gia hạn theo ngày. */
     private const CATEGORIES = [PlanCategory::Gym, PlanCategory::Combo, PlanCategory::GymClass];
 
     private const PER_PAGE = 10;

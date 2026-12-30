@@ -82,28 +82,43 @@ class SubscriptionService
 
     /**
      * Phải gọi bên trong transaction đã khóa tài khoản hội viên.
-     * Gói cùng nhóm còn hạn thì nối tiếp từ hôm sau ngày hết hạn, ngược lại bắt đầu hôm nay.
-     * Nhóm nối tiếp: Gym và Combo chung một nhóm; mỗi bộ môn một nhóm. Gói PT là số dư buổi tập,
-     * dùng được ngay và chạy song song.
+     * Gym và Combo chung một nhóm, mỗi bộ môn một nhóm: còn gói cùng nhóm thì nối tiếp sau đó.
+     * Gói PT dùng được ngay; hạn cộng nối vào hạn xa nhất của số buổi còn lại (kể cả trong Combo đang chạy).
      */
     public function activate(Subscription $subscription): void
     {
-        $lastEnd = $subscription->category === PlanCategory::Pt ? null : $this
-            ->sameCategory(Subscription::query(), $subscription->category, $subscription->gym_class_id)
-            ->where('member_id', $subscription->member_id)
-            ->where('status', SubscriptionStatus::Active)
-            ->whereDate('end_date', '>=', today()->toDateString())
-            ->max('end_date');
-
-        $start = $lastEnd ? Carbon::parse($lastEnd)->startOfDay()->addDay() : today();
+        if ($subscription->category === PlanCategory::Pt) {
+            $start = today();
+            $base = Subscription::query()
+                ->where('member_id', $subscription->member_id)
+                ->activeOn()
+                ->withPtBalance()
+                ->max('end_date');
+            $end = ($base ? Carbon::parse($base)->startOfDay() : today()->subDay())->addDays($subscription->duration_days);
+        } else {
+            $start = $this->nextStartDate($subscription->member_id, $subscription->category, $subscription->gym_class_id);
+            $end = $start->copy()->addDays($subscription->duration_days - 1);
+        }
 
         $subscription->forceFill([
             'status' => SubscriptionStatus::Active,
             'start_date' => $start,
-            'end_date' => $start->copy()->addDays($subscription->duration_days - 1),
+            'end_date' => $end,
         ])->save();
 
         MembershipActivated::dispatch($subscription);
+    }
+
+    /** Ngày bắt đầu nếu kích hoạt hôm nay một gói Gym, Combo hoặc lớp bộ môn. */
+    public function nextStartDate(int $memberId, PlanCategory $category, ?int $gymClassId): CarbonInterface
+    {
+        $lastEnd = $this->sameCategory(Subscription::query(), $category, $gymClassId)
+            ->where('member_id', $memberId)
+            ->where('status', SubscriptionStatus::Active)
+            ->whereDate('end_date', '>=', today()->toDateString())
+            ->max('end_date');
+
+        return $lastEnd ? Carbon::parse($lastEnd)->startOfDay()->addDay() : today();
     }
 
     /**
@@ -133,11 +148,15 @@ class SubscriptionService
     /** Phải gọi bên trong transaction đã khóa tài khoản hội viên và dòng gói đăng ký. */
     public function cancelLocked(Subscription $subscription, string $reason, User $actor): void
     {
-        $wasActive = $subscription->status === SubscriptionStatus::Active;
+        $previous = $subscription->status;
         $subscription->forceFill(['status' => SubscriptionStatus::Cancelled])->save();
 
-        if ($wasActive) {
+        if ($previous === SubscriptionStatus::Active) {
             $this->closeGapAfter($subscription);
+            $this->withdrawPtExtension($subscription, today());
+        } elseif ($previous === SubscriptionStatus::Suspended) {
+            // Thời gian ngưng được cộng bù, nên phần chưa dùng tính từ ngày tạm ngưng.
+            $this->withdrawPtExtension($subscription, $this->suspendedSince($subscription));
         }
 
         $this->classBookings->releaseUncovered($subscription->member, $actor);
@@ -154,7 +173,7 @@ class SubscriptionService
     /**
      * Gói bị hủy trả lại khoảng thời gian chưa dùng: các gói cùng nhóm xếp phía sau được kéo lên
      * đúng bằng số ngày đó, để không còn khoảng trống và gói mua sau bắt đầu ngay khi thanh toán.
-     * Gói đang chạy trả lại từ hôm nay; gói chưa bắt đầu trả lại toàn bộ. Gói PT chạy song song nên không có chuỗi.
+     * Gói đang chạy trả lại từ hôm nay; gói chưa bắt đầu trả lại toàn bộ. Chuỗi của gói PT do withdrawPtExtension xử lý.
      * Phải gọi bên trong transaction đã khóa tài khoản hội viên.
      */
     private function closeGapAfter(Subscription $cancelled): void
@@ -176,6 +195,45 @@ class SubscriptionService
                 'start_date' => $next->start_date->copy()->subDays($days),
                 'end_date' => $next->end_date->copy()->subDays($days),
             ])->save());
+    }
+
+    /**
+     * Gói PT cộng nối có hạn = hạn gói trước + thời hạn của nó. Gói trước bị hủy thì rút lại số ngày chưa dùng
+     * ở mọi gói cộng nối phía sau. Tạm ngưng cộng bù đều cho cả chuỗi nên quan hệ này không đổi.
+     * Phải gọi bên trong transaction đã khóa tài khoản hội viên.
+     */
+    private function withdrawPtExtension(Subscription $cancelled, CarbonInterface $unusedFrom): void
+    {
+        if ($cancelled->pt_sessions === null) {
+            return;
+        }
+
+        $packages = Subscription::query()
+            ->where('member_id', $cancelled->member_id)
+            ->whereIn('status', [SubscriptionStatus::Active, SubscriptionStatus::Suspended])
+            ->whereNotNull('pt_sessions')
+            ->orderBy('end_date')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        // Còn gói khác cùng hạn thì các gói phía sau vẫn có chỗ nối.
+        if ($packages->contains(fn (Subscription $package) => $package->end_date->isSameDay($cancelled->end_date))) {
+            return;
+        }
+
+        $freedFrom = $cancelled->start_date->gt($unusedFrom) ? $cancelled->start_date : $unusedFrom;
+        $days = (int) $freedFrom->diffInDays($cancelled->end_date) + 1;
+        $moved = [$cancelled->end_date->toDateString() => true];
+
+        foreach ($packages->where('category', PlanCategory::Pt) as $package) {
+            $base = $package->end_date->copy()->subDays($package->duration_days)->toDateString();
+
+            if (isset($moved[$base])) {
+                $moved[$package->end_date->toDateString()] = true;
+                $package->forceFill(['end_date' => $package->end_date->copy()->subDays($days)])->save();
+            }
+        }
     }
 
     /**
@@ -238,7 +296,7 @@ class SubscriptionService
                 ->get();
 
             foreach ($suspended as $item) {
-                $since = $item->events()->where('action', SubscriptionAction::Suspended)->latest('id')->firstOrFail()->from_date;
+                $since = $this->suspendedSince($item);
                 $days = (int) $since->diffInDays(today());
                 $notStarted = $item->start_date->gt($since);
 
@@ -253,6 +311,11 @@ class SubscriptionService
 
             return $subscription->refresh();
         }, self::ATTEMPTS);
+    }
+
+    private function suspendedSince(Subscription $subscription): CarbonInterface
+    {
+        return $subscription->events()->where('action', SubscriptionAction::Suspended)->latest('id')->firstOrFail()->from_date;
     }
 
     public function hasSuspension(int $memberId): bool

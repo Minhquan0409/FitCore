@@ -36,6 +36,7 @@ Trong backend, controller chỉ nhận yêu cầu và trả JSON. Nghiệp vụ 
 - Điểm danh (check-in, check-out), lớp học và lịch lớp.
 - Báo cáo: doanh thu, hội viên, điểm danh, huấn luyện viên, lớp học.
 - Thông báo và danh mục bài tập.
+- Chat hỗ trợ: xem và trả lời tin nhắn của hội viên.
 
 **Trainer**
 - Dashboard, danh sách hội viên được phân công (chỉ thấy hội viên thuộc phạm vi của mình).
@@ -46,6 +47,7 @@ Trong backend, controller chỉ nhận yêu cầu và trả JSON. Nghiệp vụ 
 - Đăng ký tài khoản, mua gói trực tuyến, xem đơn chờ thanh toán và phiếu thu.
 - Xem gói hiện tại, lịch sử điểm danh, kế hoạch tập luyện, thực đơn, tiến độ.
 - Xem và đặt hoặc hủy lớp học; nhận thông báo.
+- Nhắn tin với quản trị viên phòng tập.
 - Trợ lý chat AI hỏi đáp về dữ liệu của chính mình (tùy chọn, xem bên dưới).
 
 **Chung:** đăng nhập, quên và đặt lại mật khẩu, hồ sơ cá nhân, trang chủ công khai, thông báo nội bộ.
@@ -151,5 +153,6 @@ Thư viện component giao diện (chỉ khi phát triển): http://localhost:51
 | [docs/02-kien-truc-erd-phan-quyen.md](docs/02-kien-truc-erd-phan-quyen.md) | Kiến trúc, ERD, ma trận phân quyền |
 | [docs/03-ke-hoach-trien-khai.md](docs/03-ke-hoach-trien-khai.md) | Kế hoạch triển khai 11 bước |
 | [docs/04-tro-ly-chat-ai.md](docs/04-tro-ly-chat-ai.md) | Trợ lý chat AI |
+| [docs/08-chat-ho-tro.md](docs/08-chat-ho-tro.md) | Chat hỗ trợ giữa hội viên và Admin |
 | [fitcore-backend/README.md](fitcore-backend/README.md) | Hướng dẫn riêng cho backend |
 | [fitcore-frontend/README.md](fitcore-frontend/README.md) | Hướng dẫn riêng cho frontend |

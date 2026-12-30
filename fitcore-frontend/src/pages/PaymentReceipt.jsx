@@ -40,7 +40,16 @@ function Receipt({ receipt }) {
         ['Số điện thoại', receipt.member.phone],
         ['Nội dung', `Thanh toán gói tập ${receipt.plan_name}`],
         ['Thời lượng', [`${receipt.duration_days} ngày`, receipt.pt_sessions && `${receipt.pt_sessions} buổi PT`].filter(Boolean).join(', ')],
-        ['Hiệu lực (tính đến ngày in)', receipt.start_date && formatPeriod(receipt.start_date, receipt.end_date)],
+        ['Hiệu lực (tính đến ngày in)', receipt.start_date && (
+            <>
+                {formatPeriod(receipt.start_date, receipt.end_date)}
+                {receipt.extended_from && (
+                    <span className="d-block small text-secondary">
+                        Hạn được cộng nối sau gói {receipt.extended_from.plan_name} (hết hạn {formatDate(receipt.extended_from.end_date)})
+                    </span>
+                )}
+            </>
+        )],
         ['Hình thức thanh toán', receipt.method],
         ['Mã tham chiếu', receipt.reference],
         ['Số tiền', <strong key="amount">{formatMoney(receipt.amount)}</strong>],

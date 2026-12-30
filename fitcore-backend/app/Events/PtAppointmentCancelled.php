@@ -12,5 +12,6 @@ class PtAppointmentCancelled implements ShouldDispatchAfterCommit
 {
     use Dispatchable, SerializesModels;
 
-    public function __construct(public PtAppointment $appointment) {}
+    /** $notifyMember sai khi hủy hàng loạt đã có một thông báo tổng hợp cho hội viên. */
+    public function __construct(public PtAppointment $appointment, public bool $notifyMember = true) {}
 }

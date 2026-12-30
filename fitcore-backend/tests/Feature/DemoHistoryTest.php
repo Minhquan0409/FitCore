@@ -14,6 +14,7 @@ use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\Reports\RetentionReport;
+use App\Services\SupportChatService;
 use Database\Seeders\PlanCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -125,6 +126,18 @@ class DemoHistoryTest extends TestCase
         $this->artisan('demo:attendance', ['--days' => 14])->assertSuccessful();
 
         $this->assertSame($visits, Attendance::query()->whereIn('member_id', $risk)->count());
+    }
+
+    public function test_remove_also_deletes_chats_with_demo_members(): void
+    {
+        $this->artisan('demo:history')->assertSuccessful();
+        $demo = Member::query()->whereIn('user_id', User::query()->where('email', 'like', '%'.SimulateDemoHistory::RISK_DOMAIN)->select('id'))->firstOrFail();
+        app(SupportChatService::class)->send($demo, $this->admin, 'Chào bạn', 'demo-1');
+
+        $this->artisan('demo:history', ['--remove' => true])->assertSuccessful();
+
+        $this->assertDatabaseCount('conversations', 0);
+        $this->assertDatabaseCount('conversation_messages', 0);
     }
 
     public function test_it_refuses_to_run_in_production(): void

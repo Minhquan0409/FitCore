@@ -3,6 +3,7 @@ import { Container, Nav, Navbar } from 'react-bootstrap';
 import { Link, NavLink, Outlet } from 'react-router';
 import Brand from '../components/Brand';
 import ChatWidget from '../components/chat/ChatWidget';
+import MessageButton from '../components/MessageButton';
 import NotificationBell from '../components/NotificationBell';
 import UserMenu from '../components/UserMenu';
 import useSiteTheme from '../hooks/useSiteTheme';
@@ -24,6 +25,7 @@ export default function MemberLayout({ title }) {
                 <Container fluid="xxl">
                     <Link to="/" className="navbar-brand fs-4"><Brand /></Link>
                     <div className="d-flex align-items-center gap-2 ms-auto order-xl-2">
+                        <MessageButton />
                         <NotificationBell />
                         <UserMenu />
                     </div>

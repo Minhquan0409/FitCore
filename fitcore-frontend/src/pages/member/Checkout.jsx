@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/States';
 import SubmitButton from '../../components/SubmitButton';
 import useFetch from '../../hooks/useFetch';
 import { requestKey } from '../../lib/browser';
-import { formatMoney, formatPlanContents } from '../../lib/format';
+import { formatDate, formatMoney, formatPlanContents } from '../../lib/format';
 
 const TRANSFER = 'bank_transfer';
 
@@ -53,12 +53,12 @@ export default function Checkout() {
     return (
         <>
             {back}
-            <CheckoutForm order={pending} plan={plan} methods={shop.data.methods} reload={subscriptions.reload} />
+            <CheckoutForm order={pending} plan={plan} methods={shop.data.methods} comboStartsOn={shop.data.combo_starts_on} reload={subscriptions.reload} />
         </>
     );
 }
 
-function CheckoutForm({ order, plan, methods, reload }) {
+function CheckoutForm({ order, plan, methods, comboStartsOn, reload }) {
     const { user } = useAuth();
     const navigate = useNavigate();
     const choices = [...methods.online, ...(methods.bank_transfer ? [{ value: TRANSFER, label: 'Chuyển khoản' }] : [])];
@@ -71,6 +71,7 @@ function CheckoutForm({ order, plan, methods, reload }) {
     const waiting = order?.payments.find((payment) => payment.status.value === 'pending');
     const selected = choices.find((choice) => choice.value === method);
     const transfer = method === TRANSFER;
+    const delayedCombo = comboStartsOn && (order ?? plan).category.value === 'combo';
     const item = order
         ? { name: order.plan_name, contents: formatPlanContents({ duration_days: order.duration_days, pt_sessions: order.pt?.total }), price: order.price }
         : { name: plan.name, contents: formatPlanContents(plan), price: plan.price };
@@ -152,6 +153,11 @@ function CheckoutForm({ order, plan, methods, reload }) {
                 <Alert variant="info">Bạn đang có đơn {order.plan_name} chờ thanh toán. Hãy thanh toán hoặc hủy đơn này trước khi mua gói khác.</Alert>
             )}
             {errors.general && <Alert variant="danger">{errors.general}</Alert>}
+            {delayedCombo && (
+                <Alert variant="warning">
+                    Combo này bắt đầu từ {formatDate(comboStartsOn)}, sau gói Gym hoặc Combo hiện tại. Buổi PT trong Combo cũng chỉ dùng được từ ngày đó; muốn tập PT ngay, hãy mua gói PT lẻ.
+                </Alert>
+            )}
 
             <Row>
                 <Col lg={8}>

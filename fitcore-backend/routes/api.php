@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\ActivityLogController;
 use App\Http\Controllers\Api\Admin\AttendanceController;
 use App\Http\Controllers\Api\Admin\ClassBookingController;
 use App\Http\Controllers\Api\Admin\ClassSessionController;
+use App\Http\Controllers\Api\Admin\ConversationController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\GymClassController;
 use App\Http\Controllers\Api\Admin\MemberController;
@@ -30,8 +31,11 @@ use App\Http\Controllers\Api\MyMembershipController;
 use App\Http\Controllers\Api\MyNutritionPlanController;
 use App\Http\Controllers\Api\MyProgressController;
 use App\Http\Controllers\Api\MyPtAppointmentController;
+use App\Http\Controllers\Api\Admin\PtScheduleController;
+use App\Http\Controllers\Api\MyPtScheduleController;
 use App\Http\Controllers\Api\MyPtSessionController;
 use App\Http\Controllers\Api\MyPurchaseController;
+use App\Http\Controllers\Api\MySupportMessageController;
 use App\Http\Controllers\Api\MyWorkoutItemController;
 use App\Http\Controllers\Api\MyWorkoutPlanController;
 use App\Http\Controllers\Api\NotificationController;
@@ -105,6 +109,11 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
         Route::delete('/chat/consent', [MyChatController::class, 'withdrawConsent'])->middleware('throttle:10,1,chat-consent')->name('chat.consent.withdraw');
         Route::get('/chat/history', [MyChatController::class, 'history'])->name('chat.history');
         Route::post('/chat/messages', [MyChatController::class, 'ask'])->middleware('throttle:20,1,chat-ask')->name('chat.ask');
+        // Chat hỗ trợ với Admin (khác trợ lý chat AI ở trên).
+        Route::get('/messages', [MySupportMessageController::class, 'index'])->name('messages.index');
+        Route::get('/messages/unread-count', [MySupportMessageController::class, 'unreadCount'])->name('messages.unread-count');
+        Route::post('/messages', [MySupportMessageController::class, 'store'])->middleware('throttle:30,1,message')->name('messages.store');
+        Route::post('/messages/read', [MySupportMessageController::class, 'read'])->name('messages.read');
         Route::get('/class-sessions', [MyClassSessionController::class, 'index'])->name('class-sessions.index');
         Route::get('/class-bookings', [MyClassBookingController::class, 'index'])->name('class-bookings.index');
         Route::middleware('throttle:30,1,booking')->group(function () {
@@ -116,7 +125,15 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
         Route::get('/plans', [MyPurchaseController::class, 'plans'])->name('plans');
         Route::get('/attendances', MyAttendanceController::class)->name('attendances');
         Route::get('/pt-sessions', MyPtSessionController::class)->name('pt-sessions');
-        Route::get('/pt-appointments', MyPtAppointmentController::class)->name('pt-appointments');
+        Route::get('/pt-appointments', [MyPtAppointmentController::class, 'index'])->name('pt-appointments');
+        Route::post('/pt-appointments/{appointment}/report-absence', [MyPtAppointmentController::class, 'reportAbsence'])
+            ->middleware('throttle:20,1,pt-absence')->name('pt-appointments.report-absence');
+        Route::get('/pt-schedule', [MyPtScheduleController::class, 'show'])->name('pt-schedule.show');
+        Route::middleware('throttle:30,1,pt-schedule')->group(function () {
+            Route::post('/pt-schedule/preview', [MyPtScheduleController::class, 'preview'])->name('pt-schedule.preview');
+            Route::post('/pt-schedule', [MyPtScheduleController::class, 'store'])->name('pt-schedule.store');
+            Route::post('/pt-schedule/{schedule}/withdraw', [MyPtScheduleController::class, 'withdraw'])->name('pt-schedule.withdraw');
+        });
         Route::get('/workout-plans', MyWorkoutPlanController::class)->name('workout-plans');
         Route::patch('/workout-items/{item}/completion', MyWorkoutItemController::class)->name('workout-items.completion');
         Route::get('/nutrition-plans', MyNutritionPlanController::class)->name('nutrition-plans');
@@ -184,6 +201,18 @@ Route::middleware(['auth:sanctum', 'active'])->name('api.')->group(function () {
 
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
         Route::get('/activity-logs', ActivityLogController::class)->name('activity-logs.index');
+
+        Route::post('/pt-appointments/{appointment}/substitute', [PtAppointmentController::class, 'substitute'])->name('pt-appointments.substitute');
+        Route::get('/pt-schedules', [PtScheduleController::class, 'index'])->name('pt-schedules.index');
+        Route::get('/pt-schedules/{schedule}/preview', [PtScheduleController::class, 'preview'])->name('pt-schedules.preview');
+        Route::post('/pt-schedules/{schedule}/approve', [PtScheduleController::class, 'approve'])->name('pt-schedules.approve');
+        Route::post('/pt-schedules/{schedule}/reject', [PtScheduleController::class, 'reject'])->name('pt-schedules.reject');
+
+        Route::get('/conversations', [ConversationController::class, 'index'])->name('conversations.index');
+        Route::get('/conversations/unread-count', [ConversationController::class, 'unreadCount'])->name('conversations.unread-count');
+        Route::get('/members/{member}/messages', [ConversationController::class, 'messages'])->name('members.messages.index');
+        Route::post('/members/{member}/messages', [ConversationController::class, 'store'])->middleware('throttle:60,1,message')->name('members.messages.store');
+        Route::post('/members/{member}/messages/read', [ConversationController::class, 'read'])->name('members.messages.read');
 
         Route::prefix('reports')->name('reports.')->group(function () {
             Route::get('/revenue', [ReportController::class, 'revenue'])->name('revenue');

@@ -60,6 +60,11 @@ class Member extends Model
         return $this->hasMany(PtAppointment::class);
     }
 
+    public function ptSchedules(): HasMany
+    {
+        return $this->hasMany(PtSchedule::class);
+    }
+
     public function attendances(): HasMany
     {
         return $this->hasMany(Attendance::class);
@@ -83,6 +88,11 @@ class Member extends Model
     public function classBookings(): HasMany
     {
         return $this->hasMany(ClassBooking::class);
+    }
+
+    public function conversation(): HasOne
+    {
+        return $this->hasOne(Conversation::class);
     }
 
     public function chatTurns(): HasMany

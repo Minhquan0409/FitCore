@@ -90,26 +90,32 @@ class SendMemberNotices
         $appointment = $event->appointment->loadMissing('member.user', 'trainer.user');
 
         $this->send($appointment->member, 'pt.scheduled', 'Đã đặt lịch PT',
-            'Bạn có buổi PT lúc '.$this->describeAppointment($appointment).'.', '/my/membership');
+            'Bạn có buổi PT lúc '.$this->describeAppointment($appointment).'.', '/my/pt');
     }
 
     public function handlePtAppointmentCancelled(PtAppointmentCancelled $event): void
     {
+        if (! $event->notifyMember) {
+            return;
+        }
+
         $appointment = $event->appointment->loadMissing('member.user', 'trainer.user');
 
         $this->send($appointment->member, 'pt.cancelled', 'Lịch PT bị hủy',
-            'Buổi PT lúc '.$this->describeAppointment($appointment)." đã bị hủy. Lý do: {$appointment->cancel_reason}", '/my/membership');
+            'Buổi PT lúc '.$this->describeAppointment($appointment)." đã bị hủy. Lý do: {$appointment->cancel_reason}", '/my/pt');
     }
 
     public function handlePtSessionRecorded(PtSessionRecorded $event): void
     {
-        $record = $event->record->loadMissing('member.user', 'trainer.user', 'subscription');
+        $record = $event->record->loadMissing('member.user', 'trainer.user', 'subscription', 'appointment');
         $trainer = $record->trainer ? ' với huấn luyện viên '.$record->trainer->user->name : '';
+        $body = $record->isMissed()
+            ? 'Bạn vắng hoặc báo nghỉ trễ buổi tập lúc %s ngày %s%s nên bị trừ 1 buổi trong %s.'
+            : 'Buổi tập lúc %s ngày %s%s đã được trừ vào %s. Nếu bạn không tập buổi này, hãy báo quầy lễ tân.';
 
         $this->send($record->member, 'pt.deducted', 'Đã trừ 1 buổi PT',
-            sprintf('Buổi tập lúc %s ngày %s%s đã được trừ vào %s. Nếu bạn không tập buổi này, hãy báo quầy lễ tân.',
-                $record->performed_at->format('H:i'), $record->performed_at->format('d/m/Y'), $trainer, $record->subscription->plan_name),
-            '/my/membership');
+            sprintf($body, $record->performed_at->format('H:i'), $record->performed_at->format('d/m/Y'), $trainer, $record->subscription->plan_name),
+            '/my/pt');
     }
 
     private function describeAppointment(PtAppointment $appointment): string

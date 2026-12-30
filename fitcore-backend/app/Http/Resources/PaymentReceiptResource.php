@@ -22,6 +22,7 @@ class PaymentReceiptResource extends JsonResource
         $subscription = $this->subscription;
         // Gói đã hủy thì không còn hiệu lực để in; tạm ngưng, mở lại có thể làm đổi ngày kết thúc.
         $hasPeriod = $subscription->status !== SubscriptionStatus::Cancelled && $subscription->start_date;
+        $base = $hasPeriod ? $subscription->extendedFrom() : null;
 
         return [
             'gym' => [
@@ -42,6 +43,8 @@ class PaymentReceiptResource extends JsonResource
             'pt_sessions' => $subscription->pt_sessions,
             'start_date' => $hasPeriod ? $subscription->start_date->toDateString() : null,
             'end_date' => $hasPeriod ? $subscription->end_date->toDateString() : null,
+            // Giải thích vì sao hiệu lực của gói PT dài hơn thời lượng đã mua.
+            'extended_from' => $base ? ['plan_name' => $base->plan_name, 'end_date' => $base->end_date->toDateString()] : null,
             'method' => $this->method->label(),
             'reference' => $this->reference,
             'amount' => $this->amount,

@@ -48,6 +48,13 @@ describe('Phiếu thu', () => {
         expect(print).toHaveBeenCalledOnce();
     });
 
+    it('giải thích hạn PT được cộng nối sau gói trước', async () => {
+        server([200, { data: receipt({ extended_from: { plan_name: 'PT 15 buổi', end_date: '2027-02-11' } }) }]);
+        renderAt('/payments/11/receipt');
+
+        expect(await screen.findByText(/cộng nối sau gói PT 15 buổi \(hết hạn 11\/02\/2027\)/)).toBeInTheDocument();
+    });
+
     it('đánh dấu phiếu đã hoàn tiền', async () => {
         server([200, { data: receipt({ refunded_at: '2026-12-10T10:00:00+07:00', start_date: null, end_date: null }) }]);
         renderAt('/payments/11/receipt');

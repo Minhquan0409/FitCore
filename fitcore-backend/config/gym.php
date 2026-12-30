@@ -10,6 +10,8 @@ return [
     'closes_at' => env('GYM_CLOSES_AT', '22:00'),
     // Hội viên chỉ hủy được chỗ đã đặt trước giờ học ít nhất số giờ này.
     'cancel_before_hours' => (int) env('GYM_CANCEL_BEFORE_HOURS', 2),
+    // Hội viên báo nghỉ PT khi còn từ số giờ này trở xuống thì bị trừ buổi; sớm hơn thì được dạy bù.
+    'pt_late_notice_hours' => (int) env('GYM_PT_LATE_NOTICE_HOURS', 6),
     // Mua gói cùng nhóm trong số ngày này sau khi hết hạn thì tính là gia hạn (báo cáo giữ chân).
     'renewal_grace_days' => (int) env('GYM_RENEWAL_GRACE_DAYS', 30),
     // Đang có gói mà đủ số ngày này không check-in thì xếp vào nhóm có nguy cơ nghỉ tập.

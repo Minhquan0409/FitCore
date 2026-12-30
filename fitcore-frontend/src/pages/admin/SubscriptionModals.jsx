@@ -27,7 +27,7 @@ export function RegisterModal({ title, memberId, onSaved, onClose }) {
                         ))}
                     </FormField>
                     <p className="small text-secondary mb-0">
-                        Gói được kích hoạt khi xác nhận thanh toán. Gym, Combo và từng bộ môn nối tiếp gói cùng nhóm còn hạn; gói PT dùng được ngay.
+                        Gói được kích hoạt khi xác nhận thanh toán. Gym, Combo và từng bộ môn nối tiếp gói cùng nhóm còn hạn (buổi PT trong Combo dùng từ khi Combo bắt đầu). Gói PT dùng được ngay, hạn cộng nối vào hạn của số buổi còn lại.
                     </p>
                 </>
             )}
@@ -91,7 +91,7 @@ export function CancelModal({ subscription, onSaved, onClose }) {
             {({ values, change, errors }) => (
                 <>
                     <p className="small text-secondary">
-                        Không hoàn tác được. Hủy gói không hoàn tiền (nếu cần, dùng “Hoàn tiền” tại giao dịch), và ngày của các gói nối tiếp không thay đổi.
+                        Không hoàn tác được. Hủy gói không hoàn tiền (nếu cần, dùng “Hoàn tiền” tại giao dịch). Gói nối tiếp phía sau được kéo lên, hạn PT đã cộng nối được rút lại.
                     </p>
                     <FormField name="reason" label="Lý do hủy" value={values.reason} onChange={change} error={errors.reason} maxLength={255} />
                 </>

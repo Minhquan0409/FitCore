@@ -9,6 +9,7 @@ import Attendances from './pages/admin/Attendances';
 import ClassSessions from './pages/admin/ClassSessions';
 import GymClasses from './pages/admin/GymClasses';
 import MemberDetail from './pages/admin/MemberDetail';
+import Messages from './pages/admin/Messages';
 import Members from './pages/admin/Members';
 import PayrollDetail from './pages/admin/PayrollDetail';
 import Payments from './pages/admin/Payments';
@@ -34,8 +35,10 @@ import Checkout from './pages/member/Checkout';
 import MyAttendance from './pages/member/MyAttendance';
 import MyClasses from './pages/member/MyClasses';
 import MyMembership from './pages/member/MyMembership';
+import MyMessages from './pages/member/MyMessages';
 import MyNutrition from './pages/member/MyNutrition';
 import MyProgress from './pages/member/MyProgress';
+import MyPt from './pages/member/MyPt';
 import MyWorkout from './pages/member/MyWorkout';
 import NotFound from './pages/NotFound';
 import Notifications from './pages/Notifications';
@@ -47,6 +50,7 @@ const adminPages = [
     { path: '/admin/members', title: 'Hội viên', element: <Members /> },
     { path: '/admin/members/:id', title: 'Chi tiết hội viên', element: <MemberDetail /> },
     { path: '/admin/members/:id/care', title: 'Kế hoạch và tiến độ', element: <MemberCare /> },
+    { path: '/admin/messages/:memberId?', title: 'Tin nhắn', element: <Messages /> },
     { path: '/admin/trainers', title: 'Huấn luyện viên', element: <Trainers /> },
     { path: '/admin/trainers/:id', title: 'Chi tiết huấn luyện viên', element: <TrainerDetail /> },
     { path: '/admin/plans', title: 'Gói tập', element: <Plans /> },
@@ -93,6 +97,11 @@ export default function App() {
                             <Route path="/my/membership" element={<MyMembership />} />
                         </Route>
                     </Route>
+                    <Route element={<AppLayout title="Lịch PT" />}>
+                        <Route element={<RequireRole roles={['member']} />}>
+                            <Route path="/my/pt" element={<MyPt />} />
+                        </Route>
+                    </Route>
                     <Route element={<AppLayout title="Thanh toán" />}>
                         <Route element={<RequireRole roles={['member']} />}>
                             <Route path="/my/checkout" element={<Checkout />} />
@@ -137,6 +146,11 @@ export default function App() {
                     <Route element={<AppLayout title="Lương của tôi" />}>
                         <Route element={<RequireRole roles={['trainer']} />}>
                             <Route path="/trainer/payslips" element={<MyPayslips />} />
+                        </Route>
+                    </Route>
+                    <Route element={<AppLayout title="Tin nhắn" />}>
+                        <Route element={<RequireRole roles={['member']} />}>
+                            <Route path="/my/messages" element={<MyMessages />} />
                         </Route>
                     </Route>
                     <Route element={<AppLayout title="Thông báo" />}>

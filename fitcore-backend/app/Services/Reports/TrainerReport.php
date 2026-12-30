@@ -2,6 +2,7 @@
 
 namespace App\Services\Reports;
 
+use App\Models\PtSessionRecord;
 use App\Models\Trainer;
 use Illuminate\Support\Facades\DB;
 
@@ -10,7 +11,7 @@ class TrainerReport
 {
     public function build(DateRange $range): array
     {
-        $pt = DB::table('pt_session_records')
+        $pt = PtSessionRecord::query()->attended()
             ->whereNull('voided_at')->whereBetween('performed_at', [$range->from, $range->to])
             ->selectRaw('trainer_id, COUNT(*) AS total')->groupBy('trainer_id')->pluck('total', 'trainer_id');
 

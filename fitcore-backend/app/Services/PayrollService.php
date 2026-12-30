@@ -170,6 +170,7 @@ class PayrollService
             'member' => $item->member->user->name,
             'plan_name' => $item->subscription->plan_name,
             'amount' => (int) $item->commission_amount,
+            'missed' => $item->isMissed(),
         ];
 
         return [
@@ -337,7 +338,7 @@ class PayrollService
     /** @param  Collection<int, PtSessionRecord>  $records */
     private function loadMembers(Collection $records): void
     {
-        (new EloquentCollection($records->all()))->load('member.user', 'subscription');
+        (new EloquentCollection($records->all()))->load('member.user', 'subscription', 'appointment');
     }
 
     /** Khóa bảng lương rồi mới kiểm tra, để không sửa được bảng vừa bị người khác duyệt. */

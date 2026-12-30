@@ -81,7 +81,7 @@ class TrainerDashboardService
 
     private function ptSessions(Trainer $trainer): Builder
     {
-        return PtSessionRecord::query()->where('trainer_id', $trainer->id)->whereNull('voided_at');
+        return PtSessionRecord::query()->where('trainer_id', $trainer->id)->whereNull('voided_at')->attended();
     }
 
     /** Buổi PT đã ghi theo tháng, gồm cả tháng không có buổi nào. */

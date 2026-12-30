@@ -96,6 +96,32 @@ class Subscription extends Model
             ->orWhere(fn (Builder $query) => $query->withPtBalance()));
     }
 
+    /**
+     * Gói mà gói PT này được cộng nối hạn sau nó (hạn gói này = hạn gói đó + thời hạn), null nếu không cộng nối.
+     * Hạn gói trước phải từ ngày bắt đầu trở đi; gói đã hết hạn trước đó không tính.
+     */
+    public function extendedFrom(): ?self
+    {
+        if ($this->category !== PlanCategory::Pt || ! $this->end_date) {
+            return null;
+        }
+
+        $base = $this->end_date->copy()->subDays($this->duration_days);
+
+        if ($base->lt($this->start_date)) {
+            return null;
+        }
+
+        return self::query()
+            ->where('member_id', $this->member_id)
+            ->whereKeyNot($this->getKey())
+            ->whereIn('status', [SubscriptionStatus::Active, SubscriptionStatus::Suspended])
+            ->whereNotNull('pt_sessions')
+            ->whereDate('end_date', $base->toDateString())
+            ->orderByDesc('id')
+            ->first();
+    }
+
     public function ptUsed(): int
     {
         return (int) ($this->pt_used ?? $this->ptRecords()->whereNull('voided_at')->count());

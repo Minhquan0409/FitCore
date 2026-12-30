@@ -51,7 +51,7 @@ export default function PayslipModal({ title, url, row, standardDays, onClose })
                             renderRow={(item) => (
                                 <tr key={item.id}>
                                     <td className="text-nowrap">{formatDateTime(item.at)}</td>
-                                    <td>{item.member}</td>
+                                    <td>{item.member}{item.missed && <div className="small text-secondary">Vắng, đã trừ buổi</div>}</td>
                                     <td>{item.plan_name}</td>
                                     <td className="text-end text-nowrap">{formatMoney(item.amount)}</td>
                                 </tr>
